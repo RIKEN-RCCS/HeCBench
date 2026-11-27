@@ -149,9 +149,8 @@ notice, this list of conditions and the disclaimer (as noted below)
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#include <time.h>
-#include <sys/time.h>
 #include <unistd.h>
+#include <chrono>
 #include <climits>
 #include <iostream>
 #include <sstream>
@@ -967,8 +966,8 @@ int main(int argc, char *argv[])
 
 
   // BEGIN timestep to solution */
-  timeval start;
-  gettimeofday(&start, NULL) ;
+  auto start = std::chrono::steady_clock::now();
+
   // Compute elem to reglist correspondence
   Index_t k = 0;
   for (Int_t r=0 ; r<locDom->numReg() ; r++) {
@@ -1056,16 +1055,6 @@ int main(int argc, char *argv[])
   Real_t *q = &locDom->m_q[0];
   Index_t *elemRep = &locDom->m_elemRep[0];
   Index_t *elemElem = &locDom->m_elemElem[0];
-
-#ifdef VERIFY
-  std::mt19937 gen(19937);
-  std::uniform_real_distribution<> dis(0.1, 1);
-  for (int i = 0; i < numNode; i++) {
-    xd[i] = dis(gen);
-    yd[i] = dis(gen);
-    zd[i] = dis(gen);
-  }
-#endif
 
   Real_t *fx_elem = Allocate<Real_t>(numElem8) ;
   Real_t *fy_elem = Allocate<Real_t>(numElem8) ;
@@ -1307,6 +1296,19 @@ int main(int argc, char *argv[])
           &fz_elem[k*8] ) ;
     }
 
+#ifdef VERIFY
+    #pragma acc update host (determ[0:numElem])
+
+#ifdef _OPENMP
+#pragma omp parallel for firstprivate(numElem)
+#endif
+    for ( Index_t k=0 ; k<numElem ; ++k ) {
+      if (determ[k] <= Real_t(0.0)) {
+        printf("determError: negative determ value @%d %f\n", k, determ[k]);
+      }
+    }
+#endif
+
 #pragma acc parallel loop gang vector vector_length(THREADS)
     for (Index_t gnode = 0; gnode < numNode; gnode++) {
       // element count
@@ -1325,20 +1327,6 @@ int main(int argc, char *argv[])
       fx[gnode] = fx_tmp ;
       fy[gnode] = fy_tmp ;
       fz[gnode] = fz_tmp ;
-    }
-
-    // check for negative element volume on the host
-
-#pragma acc update host (determ[0:numElem])
-
-#ifdef _OPENMP
-#pragma acc parallel loop gang vector firstprivate(numElem)
-#endif
-    for ( Index_t k=0 ; k<numElem ; ++k ) {
-      if (determ[k] <= Real_t(0.0)) {
-	printf("VolumeError: negative volumn\n");
-	//      exit(VolumeError);
-      }
     }
 
     //=================================================================================
@@ -1416,14 +1404,14 @@ int main(int argc, char *argv[])
       }
     }
 
-#ifdef VERIFY
-#pragma acc target update host (determ[0:numElem])
-#pragma acc target update host (dvdx[0:numElem8])
-#pragma acc target update host (dvdy[0:numElem8])
-#pragma acc target update host (dvdz[0:numElem8])
-#pragma acc target update host (x8n[0:numElem8])
-#pragma acc target update host (y8n[0:numElem8])
-#pragma acc target update host (z8n[0:numElem8])
+#ifdef DEBUG
+#pragma acc update host (determ[0:numElem])
+#pragma acc update host (dvdx[0:numElem8])
+#pragma acc update host (dvdy[0:numElem8])
+#pragma acc update host (dvdz[0:numElem8])
+#pragma acc update host (x8n[0:numElem8])
+#pragma acc update host (y8n[0:numElem8])
+#pragma acc update host (z8n[0:numElem8])
 
     // volumn derivative
     for (int i = 0; i < numElem8; i++) {
@@ -1434,10 +1422,12 @@ int main(int argc, char *argv[])
 
 #pragma acc update host (vol_error[0:1])
 
+#ifdef VERIFY
     if (vol_error[0] >= 0){
       printf("VolumeError: negative volumn\n");
-      //      exit(VolumeError);
+      //exit(VolumeError);
     }
+#endif
 
     if ( hgcoef > Real_t(0.) ) {
 
@@ -1448,14 +1438,6 @@ int main(int argc, char *argv[])
       //Index_t len1 = numNode + 1;
       //Index_t *nodeElemCornerList = &domain.m_nodeElemCornerList[0];
       //Index_t len2 = nodeElemStart[numNode];
-
-#ifdef VERIFY
-      // initialize data for testing
-      for (int i = 0; i < numElem; i++) {
-        ss[i] = dis(gen);
-        elemMass[i] = dis(gen);
-      }
-#endif
 
 #pragma acc parallel loop gang vector vector_length(THREADS)
       for (Index_t i2 = 0; i2 < numElem; i2++) {
@@ -1663,10 +1645,10 @@ int main(int argc, char *argv[])
         fz[gnode] += fz_tmp ;
       }
 
-#ifdef VERIFY
-#pragma acc target update host (fx[0:numNode])
-#pragma acc target update host (fy[0:numNode])
-#pragma acc target update host (fz[0:numNode])
+#ifdef DEBUG
+#pragma acc update host (fx[0:numNode])
+#pragma acc update host (fy[0:numNode])
+#pragma acc update host (fz[0:numNode])
 
       for (int i = 0; i < numNode; i++)
         printf("fb: %d %f %f %f\n", i, fx[i], fy[i], fz[i]); 
@@ -1737,13 +1719,13 @@ int main(int argc, char *argv[])
       z[i] += zd[i] * deltaTime;
     }
 
-#ifdef VERIFY
-#pragma acc target update host (xd[0:numNode])
-#pragma acc target update host (yd[0:numNode])
-#pragma acc target update host (zd[0:numNode])
-#pragma acc target update host (x[0:numNode])
-#pragma acc target update host (y[0:numNode])
-#pragma acc target update host (z[0:numNode])
+#ifdef DEBUG
+#pragma acc update host (xd[0:numNode])
+#pragma acc update host (yd[0:numNode])
+#pragma acc update host (zd[0:numNode])
+#pragma acc update host (x[0:numNode])
+#pragma acc update host (y[0:numNode])
+#pragma acc update host (z[0:numNode])
 
     for (int i = 0; i < numNode; i++)
       printf("CalcPositionForNodes: %d %f %f %f %f %f %f\n", 
@@ -1876,20 +1858,22 @@ int main(int argc, char *argv[])
       }
     }
 
-#pragma acc update host (vdov[0:numElem])
-#pragma acc update host (vol_error[0:1])
-
 #ifdef VERIFY
+    #pragma acc update host (vol_error[0:1])
+    if (vol_error[0] >= 0){
+      printf("VolumeError: negative volumn\n");
+      //exit(VolumeError);
+    }
+#endif
+
+    #pragma acc update host (vdov[0:numElem])
+
+#ifdef DEBUG
     for ( Index_t k=0 ; k<numElem ; ++k )
     {
       printf("kintec: %d %f\n", k, vdov[k]);
     }
 #endif
-
-    if (vol_error[0] >= 0){
-      printf("VolumeError: negative volumn\n");
-      //      exit(VolumeError);
-    }
 
     //======================================================= 
     //CalcQForElems(domain, vnew) ;
@@ -2200,14 +2184,15 @@ int main(int argc, char *argv[])
       ql[i] = qlin  ;
     }
 
-#ifdef VERIFY
-#pragma acc target update host (qq[0:numElem])
-#pragma acc target update host (ql[0:numElem])
+#ifdef DEBUG
+#pragma acc update host (qq[0:numElem])
+#pragma acc update host (ql[0:numElem])
     for (int i = 0; i < numElem; i++) {
       printf("mqr: %d %f %f\n", i, qq[i], ql[i]);
     }
 #endif
 
+#ifdef VERIFY
     /* Don't allow excessive artificial viscosity */
     Index_t idx = -1; 
     for (Index_t i=0; i<numElem; ++i) {
@@ -2219,15 +2204,16 @@ int main(int argc, char *argv[])
 
     if(idx >= 0) {
       printf("QStopError\n");
-      //      exit(QStopError);
+      //exit(QStopError);
     }
+#endif
 
     //=================================================
     //ApplyMaterialPropertiesForElems(domain, vnew) ;
     //=================================================
     Real_t  e_cut = domain.e_cut() ;
     Real_t  p_cut = domain.p_cut() ;
-    Real_t  ss4o3 = domain.ss4o3() ;
+    //Real_t  ss4o3 = domain.ss4o3() ;
     Real_t  q_cut = domain.q_cut() ;
     Real_t  v_cut = domain.v_cut() ;
 
@@ -2442,7 +2428,7 @@ int main(int argc, char *argv[])
 #pragma acc update host (ss[0:numElem])
 #pragma acc update host (arealg[0:numElem])
 
-#ifdef VERIFY
+#ifdef DEBUG
     #pragma acc update host (q[0:numElem])
     #pragma acc update host (p[0:numElem])
     #pragma acc update host (e[0:numElem])
@@ -2452,6 +2438,7 @@ int main(int argc, char *argv[])
     }
 #endif
 
+    // TODO: offload to device
     CalcTimeConstraintsForElems(domain);
 
     if ((opts.showProg != 0) && (opts.quiet == 0) && (myRank == 0)) {
@@ -2467,12 +2454,9 @@ int main(int argc, char *argv[])
 }
 
   // Use reduced max elapsed time
-  double elapsed_time;
-  timeval end;
-  gettimeofday(&end, NULL) ;
-  elapsed_time = (double)(end.tv_sec - start.tv_sec) + ((double)(end.tv_usec - start.tv_usec))/1000000 ;
-  double elapsed_timeG;
-  elapsed_timeG = elapsed_time;
+  auto end = std::chrono::steady_clock::now();
+  auto time = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+  double elapsed_timeG = time * 1e-9;
 
   // Write out final viz file */
   if (opts.viz) {
