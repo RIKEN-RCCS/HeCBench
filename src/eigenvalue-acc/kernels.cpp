@@ -70,10 +70,15 @@ void recalculateEigenIntervals(
     uint currentIndex = gid;
 
     uint index = 0;
-    while(currentIndex >= numEigenIntervals[index])
+    // Read the count into a local first: nvc++ 26.3 compiles the original
+    // 'while(currentIndex >= numEigenIntervals[index])' loop at -O2 and above
+    // into one that never terminates.
+    uint cnt = numEigenIntervals[index];
+    while(currentIndex >= cnt)
     {
-      currentIndex -= numEigenIntervals[index];
+      currentIndex -= cnt;
       ++index;
+      cnt = numEigenIntervals[index];
     }
 
     uint lId = 2 * index;
