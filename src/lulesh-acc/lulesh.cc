@@ -1658,9 +1658,9 @@ int main(int argc, char *argv[])
           fy_tmp += fy_elem[elem] ;
           fz_tmp += fz_elem[elem] ;
         }
-        fx[gnode] = fx_tmp ;
-        fy[gnode] = fy_tmp ;
-        fz[gnode] = fz_tmp ;
+        fx[gnode] += fx_tmp ;
+        fy[gnode] += fy_tmp ;
+        fz[gnode] += fz_tmp ;
       }
 
 #ifdef VERIFY
@@ -2463,6 +2463,7 @@ int main(int argc, char *argv[])
     }
     opts.iteration_cap -= 1;
   }
+  #pragma acc update host (e[0:numElem])
 }
 
   // Use reduced max elapsed time
