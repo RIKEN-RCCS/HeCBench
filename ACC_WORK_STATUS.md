@@ -2,12 +2,14 @@
 
 > **注意: このファイルは作業引き継ぎ用の一時ファイルです。upstream に PR を出す前に必ず削除してください。**
 
-- 最終更新: 2026-11-27（lulesh の調査を始めた時点）
+- 最終更新: 2026-11-27（lulesh を直した時点）
 - 対象ブランチ: `acc`（`origin` = `github.com:RIKEN-RCCS/HeCBench`）
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-27 開始）**: lulesh-acc の結果の誤り（5章）を調べる。GPU は2基。まず症状を再現し、cuda・omp 版と途中の値を比べて、どのカーネルで食い違うかを絞り込む。
+- **直前に終えた作業（2026-11-27）**: lulesh-acc の結果の誤りを直した（`50172b606`）。原因は2つあり、どちらか一方だけでは直らない: ①hourglass の力を `fx[gnode] = fx_tmp` で上書きしていて、直前の応力による力が消え、メッシュが動かずエネルギーが初期値のままだった（upstream `7caccfdd9`、issue #237 で omp 版は `+=` に直っていたが、acc 版に移されていなかった）。②ループの後で `e` をホストに戻していなかった（omp 版にはある）。直した後は、いくつかの大きさで omp 版と出力が完全に一致し、時間も同じ（5.25秒と5.26秒）。
+  - 調べ方: `-i 1 -s 10` では一致し、`-i 100 -s 10` では acc 版の値が1回目のまま。`-p` で各サイクルの dt を比べると、3サイクル目から acc 版だけ dt が1.2倍ずつ増え続けた（時間刻みの制限が効かない＝物理量が変わっていない）。そこで、指示文を除いてロジックを omp 版と比べ、`+=` の違いを見つけた。
+  - 未移植の upstream の変更（既定の結果には影響しない）: 時間計測の chrono 化（`74d92e8da`）、デバッグ用マクロ `VERIFY` → `DEBUG` と、`VERIFY` のときの乱数による初期化の削除（`7caccfdd9`）、負の体積を調べる処理の位置、使っていない `ss4o3`。
 - **直前に終えた作業（2026-11-26）**: 4章 A で残した3件の名残の確認の結果、deredundancy（`afdf11586`。切り分けのマクロ `OMP_REDUCE` も、ユーザーの指示で `ACC_REDUCE` に改名 `46077b084`。なお CMakeLists.txt はこのマクロを定義しないので、CMake でビルドすると `#else` 側が使われる。upstream の omp 版も同じ）と winograd（`0bf270f14`）を直した（どちらも両方のビルドで確認済み。deredundancy は `OPTIMIZE=yes` と `no` の両方で出力が omp と一致）。以下はその内容。deredundancy は `kernels.cpp` の `#ifdef OMP_REDUCE` の `#else` 側（既定のビルドでは使われない。`OPTIMIZE=no` のときだけ使われる）が未変換の CUDA 風のカーネルなので、OpenACC に直す。winograd は upstream `7a39ac5f7`（chrono 化）を移植する（acc 版は自前の `rtclock()` を残していたのでビルドは通っていた）。openmp のホストの OpenMP は、名残ではなくベンチマークの目的（ホストのスレッドが GPU を使う。CMake に移るときも `-mp` が必要）。
 - **前の状態（2026-11-26）**: `prepare_data.sh` を呼んでいた29件の対応を終えた（29件とも `make run` が最後まで通ることを確認し、ベンチマークごとにコミット済み。結果は4章「`prepare_data.sh` の29件」）。コミットされていない変更はない。
   - **コミットの作者を直した（2026-11-26）**: GPU マシンの git に `user.name` / `user.email` がなく、このマシンでのコミット100件が `rku00196 <rku00196@cXXX.rikyu.r-ccs.riken.jp>` で記録されていた。ユーザーが `git config --global` で `Hitoshi Murai <h-murai@riken.jp>` を設定し（ホームディレクトリは共通なので、どの GPU マシンでも使われるはず）、`ae3af0359` より後の134件を `git filter-branch` で書き換えた（作者の日時は元のまま、ツリーは不変、マージは範囲内になし）。ハッシュが変わったので、コミットのメッセージの中の参照（3か所）とこのファイルの中の参照も、新しいハッシュに直した。
@@ -18,7 +20,7 @@
 - **次の候補**（どれから進めるかは未定）:
   1. （完了）残した deredundancy, openmp, winograd の名残の確認
   2. （完了）`prepare_data.sh` の29件
-  3. もともとの不具合: eigenvalue（`-O2` 以上で止まる）、boxfilter（FAIL）、lulesh（結果が誤り）、kalman（upstream の判定）
+  3. もともとの不具合: eigenvalue（`-O2` 以上で止まる）、boxfilter（FAIL）、kalman（upstream の判定）。lulesh は直した（`50172b606`）
   4. gang だけのループの候補33件の性能、blas-gemm の書き直し
 - **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全247件のビルドと実行に加えて、26.3 の不具合の回避（pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
 - **確認の手順**（scratchpad は日をまたぐと消える）:
@@ -326,7 +328,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - **simplemoc**: カーネル時間が約220秒、実行全体で約5分かかる（コードは変えていない）。
 - **eigenvalue-acc は `-O2` 以上でビルドすると止まる**: 引数が `16 1` でも、"Executing kernel for 1 iterations" と表示した後で終わらない。`-O1` なら PASS（`2048 10000` で 662µs）。eigenvalue-omp は `-O3` で PASS。nvc++ 26.3 の最適化の問題の可能性があるが、GPU 向けのコードかホスト側かは未確認。upstream の eigenvalue-omp の Makefile.nvc も壊れている（存在しない `main2.o` を要求する）。
 - **boxfilter-acc は FAIL**（`default(present)` の追加の前から同じ値）。
-- **lulesh-acc の結果が誤っている**: Final Origin Energy が 2.453665e+10 なのに対し、lulesh-cuda と lulesh-omp はどちらも 1.850962e+10（`-i 5 -s 384 -r 11 -b 1 -c 1`）。`-mp=gpu` を加えても変わらないので、OpenMP の名残とは関係のない、もともとの不具合。
+- **（直した `50172b606`）lulesh-acc の結果が誤っていた**: Final Origin Energy が 2.453665e+10 なのに対し、lulesh-cuda と lulesh-omp はどちらも 1.850962e+10（`-i 5 -s 384 -r 11 -b 1 -c 1`）。`-mp=gpu` を加えても変わらないので、OpenMP の名残とは関係のない、もともとの不具合。
 - **multimaterial の実行コマンドが大きすぎる**: `include/multimaterial-NVIDIA` の 6000×6000 では、omp 版も約66GB 使ったところで強制終了された（signal 9）。upstream の run ターゲットは 2000×2000。入力 `volfrac.dat` は `multimaterial-cuda/volfrac.dat.tgz` を実行するディレクトリに展開する必要がある（`prepare_data.sh` の問題の1件）。
 - **upstream 側の問題（直していない）**:
   - kalman-omp は、系列数 100000 で何も出力せずに異常終了する（2500000 では動く）。
