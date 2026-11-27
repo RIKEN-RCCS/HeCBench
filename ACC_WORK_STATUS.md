@@ -2,12 +2,14 @@
 
 > **注意: このファイルは作業引き継ぎ用の一時ファイルです。upstream に PR を出す前に必ず削除してください。**
 
-- 最終更新: 2026-11-27（lulesh を直した時点）
+- 最終更新: 2026-11-27（eigenvalue を直した時点）
 - 対象ブランチ: `acc`（`origin` = `github.com:RIKEN-RCCS/HeCBench`）
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-27）**: eigenvalue-acc が `-O2` 以上で止まる問題を調べている。①`-O3 -acc=multicore` で GPU 向けのコードかホスト側かを切り分ける、②ファイルごとに `-O1` と `-O3` を組み合わせて、どこの最適化で止まるかを絞り込む。
+- **直前に終えた作業（2026-11-27）**: eigenvalue-acc が `-O2` 以上で止まる問題を直した（`4422219d7`）。nvc++ 26.3 が、`recalculateEigenIntervals()` の先頭の `while(currentIndex >= numEigenIntervals[index])` のループを、`-O2` 以上で終わらないループにコンパイルしていた。個数をいったんローカル変数に読む書き方にして回避した（動作は元と同じ）。
+  - 調べ方: ファイルごとに `-O1` と `-O3` を組み合わせると、`main.cpp`（カーネルを含む）の最適化で止まる。OpenACC なしの逐次のビルドは `-O3` でも PASS。各繰り返しの個数を表示すると、`-O3` でも `-O1` と同じ値なのに、2回目の `recalculateEigenIntervals` の中で止まる。`-Kieee`, `nofma`, `-Mnoinline`, `-Mnofprelaxed` では直らず、ループを書き換えるとどの書き方でも直る。`-acc=multicore` でも `-mp=gpu` と一緒だと止まる。
+  - 直した後: `-O3` で PASS（`-mp=gpu` あり・なし、`-acc=multicore`）。既定の実行（`10000 10000`）は20秒で、omp 版と同じ（カーネル 31.2µs、omp 30.0µs）。
 - **直前に終えた作業（2026-11-27）**: lulesh-acc の結果の誤りを直した（`50172b606`）。原因は2つあり、どちらか一方だけでは直らない: ①hourglass の力を `fx[gnode] = fx_tmp` で上書きしていて、直前の応力による力が消え、メッシュが動かずエネルギーが初期値のままだった（upstream `7caccfdd9`、issue #237 で omp 版は `+=` に直っていたが、acc 版に移されていなかった）。②ループの後で `e` をホストに戻していなかった（omp 版にはある）。直した後は、いくつかの大きさで omp 版と出力が完全に一致し、時間も同じ（5.25秒と5.26秒）。
   - 調べ方: `-i 1 -s 10` では一致し、`-i 100 -s 10` では acc 版の値が1回目のまま。`-p` で各サイクルの dt を比べると、3サイクル目から acc 版だけ dt が1.2倍ずつ増え続けた（時間刻みの制限が効かない＝物理量が変わっていない）。そこで、指示文を除いてロジックを omp 版と比べ、`+=` の違いを見つけた。
   - 続けて、ユーザーの指示で残りの upstream の変更も移した（`c43538ec4`）: chrono 化（`74d92e8da`）、デバッグ用の出力を `VERIFY` → `DEBUG` にして Makefile で `-DDEBUG` を付け、`VERIFY` のときの乱数による初期化を削除（`7caccfdd9`）、負の体積・`determ`・QStop の確認を `VERIFY` の中に（`32e22157a`）、`ss4o3` をコメントに。デバッグ用の出力の誤った `acc target update host` も `acc update host` に直した。これで指示文以外は omp 版と同じ。既定の実行は 5.25秒 → 4.98秒（毎ステップの `determ` の転送がなくなった。omp 版は 4.93秒）。`VERIFY=yes`, `DEBUG=yes` でもビルドでき、結果は omp と一致。
@@ -21,9 +23,9 @@
 - **次の候補**（どれから進めるかは未定）:
   1. （完了）残した deredundancy, openmp, winograd の名残の確認
   2. （完了）`prepare_data.sh` の29件
-  3. もともとの不具合: eigenvalue（`-O2` 以上で止まる）、boxfilter（FAIL）、kalman（upstream の判定）。lulesh は直した（`50172b606`）
+  3. もともとの不具合: boxfilter（FAIL）、kalman（upstream の判定）、myocyte（`nan`）。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
   4. gang だけのループの候補33件の性能、blas-gemm の書き直し
-- **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全247件のビルドと実行に加えて、26.3 の不具合の回避（pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
+- **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全247件のビルドと実行に加えて、26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
 - **確認の手順**（scratchpad は日をまたぐと消える）:
   - **セッションの最初に GPU の数を確かめる**（`nvidia-smi --query-gpu=index,name,compute_cap --format=csv`）。数はセッションごとに変わる（4基、1基、2基を経験）。存在しない GPU を `CUDA_VISIBLE_DEVICES` で指定すると、GPU なしで動いて結果が誤る。
   - `module load nvhpc` の後、`cd src/<name>-acc && make -f Makefile.NVD clean && make -f Makefile.NVD SM=cc100 run`（結果は `log.std` / `log.err` / `log.time`）。`module load` をパイプにつなぐと反映されない。
@@ -327,7 +329,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - **myocyte-acc の出力が `nan`**: `output.txt` の約92万行のうち87万行が `nan`。`1520707d9` より前の状態（`omp.h` あり、`-mp=gpu`）でも同じなので、もともとの不具合。omp 版には `nan` がないが、時刻 0 の値（`y[0][0][0]=1.13e30`）が入力 `data/myocyte/y.txt` の先頭（1.37e-3）と合っていないので、upstream の実装も含めて調べる必要がある。実行コマンドは Makefile.NVD の50行目の COMMAND（`-time 10000`）で、`include/myocyte-NVIDIA` の COMMAND は上書きされている。
 - **upstream の `myocyte-omp/Makefile.nvc` が壊れている**: リンクのルールの行の続け方が誤っていて、ビルドできない（比較のときは手でビルドした）。
 - **simplemoc**: カーネル時間が約220秒、実行全体で約5分かかる（コードは変えていない）。
-- **eigenvalue-acc は `-O2` 以上でビルドすると止まる**: 引数が `16 1` でも、"Executing kernel for 1 iterations" と表示した後で終わらない。`-O1` なら PASS（`2048 10000` で 662µs）。eigenvalue-omp は `-O3` で PASS。nvc++ 26.3 の最適化の問題の可能性があるが、GPU 向けのコードかホスト側かは未確認。upstream の eigenvalue-omp の Makefile.nvc も壊れている（存在しない `main2.o` を要求する）。
+- **（直した `4422219d7`）eigenvalue-acc は `-O2` 以上でビルドすると止まっていた**: 引数が `16 1` でも、"Executing kernel for 1 iterations" と表示した後で終わらない。`-O1` なら PASS（`2048 10000` で 662µs）。eigenvalue-omp は `-O3` で PASS。nvc++ 26.3 の最適化の問題の可能性があるが、GPU 向けのコードかホスト側かは未確認。upstream の eigenvalue-omp の Makefile.nvc も壊れている（存在しない `main2.o` を要求する）。
 - **boxfilter-acc は FAIL**（`default(present)` の追加の前から同じ値）。
 - **（直した `50172b606`）lulesh-acc の結果が誤っていた**: Final Origin Energy が 2.453665e+10 なのに対し、lulesh-cuda と lulesh-omp はどちらも 1.850962e+10（`-i 5 -s 384 -r 11 -b 1 -c 1`）。`-mp=gpu` を加えても変わらないので、OpenMP の名残とは関係のない、もともとの不具合。
 - **multimaterial の実行コマンドが大きすぎる**: `include/multimaterial-NVIDIA` の 6000×6000 では、omp 版も約66GB 使ったところで強制終了された（signal 9）。upstream の run ターゲットは 2000×2000。入力 `volfrac.dat` は `multimaterial-cuda/volfrac.dat.tgz` を実行するディレクトリに展開する必要がある（`prepare_data.sh` の問題の1件）。
