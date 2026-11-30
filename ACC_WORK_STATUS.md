@@ -7,6 +7,7 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
+- **現在の作業（2026-11-30）**: 26.3 で回避した nvc++ の不具合が、nvhpc 26.11 でも起きるかを試している（eigenvalue の `while` ループ、pnpoly の `c = !c` と `k = j++`、linearprobing の `atomic_ref`、`-mp=gpu` なしの "Could not find allocated-variable index"）。リポジトリのコードは変えず、scratchpad のコピーで試す。GPU は2基。
 - **直前に終えた作業（2026-11-27）**: eigenvalue-acc が `-O2` 以上で止まる問題を直した（`4422219d7`）。nvc++ 26.3 が、`recalculateEigenIntervals()` の先頭の `while(currentIndex >= numEigenIntervals[index])` のループを、`-O2` 以上で終わらないループにコンパイルしていた。個数をいったんローカル変数に読む書き方にして回避した（動作は元と同じ）。
   - 調べ方: ファイルごとに `-O1` と `-O3` を組み合わせると、`main.cpp`（カーネルを含む）の最適化で止まる。OpenACC なしの逐次のビルドは `-O3` でも PASS。各繰り返しの個数を表示すると、`-O3` でも `-O1` と同じ値なのに、2回目の `recalculateEigenIntervals` の中で止まる。`-Kieee`, `nofma`, `-Mnoinline`, `-Mnofprelaxed` では直らず、ループを書き換えるとどの書き方でも直る。`-acc=multicore` でも `-mp=gpu` と一緒だと止まる。
   - 直した後: `-O3` で PASS（`-mp=gpu` あり・なし、`-acc=multicore`）。既定の実行（`10000 10000`）は20秒で、omp 版と同じ（カーネル 31.2µs、omp 30.0µs）。
