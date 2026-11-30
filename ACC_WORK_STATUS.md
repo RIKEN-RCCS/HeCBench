@@ -12,7 +12,7 @@
   - **ユーザーの決定**: acc 版の CMakeLists.txt は、Makefile.nvc の既定と同じマクロを定義する（upstream の omp 版の CMake は定義していない）。
   - **確認**: `cmake -DCMAKE_BUILD_TYPE=Release --preset openacc-nvidia-sm90 -B <dir> -DHECBENCH_ACC_TARGET_BACKEND=-gpu=cc100` で245件ともビルドでき、Makefile.nvc の run と同じ引数で実行して、Makefile での結果と同じ（FAIL は 8.10 の7件だけ）。upstream では acc 版も omp 版も ctest のテストは登録されていないので、ctest は使えない。
   - **注意**: Release は nvc++ で `-fast -O3 -DNDEBUG`、C++ の規格は CMake が C++17（Makefile.nvc は多くが C++14）。`CMAKE_BUILD_TYPE` を指定しないと最適化なしになり、crc64 と grrt がデバイスのコード生成で失敗する（下の NVIDIA への報告の候補）。
-  - **NVIDIA への報告の候補（未確定。7章に加えるかは要判断）**: (a) hotspot3D-acc: C++17 で、`collapse(2)` のカーネルが illegal address で失敗（26.3, 26.11。C++14 なら正常、`collapse` を外すと正常、`-Minfo` は同じ。omp 版は影響なし）。CMakeLists.txt で C++14 を指定して回避。(b) crc64-acc, grrt-acc: `-O0` で、デバイスのコードに `acc routine seq` の関数の呼び出しだけがあり定義も宣言もない（NVVM の parse error。26.3, 26.11。単純な例では再現しない）。(c) minisweep（上の項目）。
+  - **NVIDIA への報告の候補（未確定。7章に加えるかは要判断）**: (d) boxfilter-acc の multicore `-O0`/`-O1`（5章）。(a) hotspot3D-acc: C++17 で、`collapse(2)` のカーネルが illegal address で失敗（26.3, 26.11。C++14 なら正常、`collapse` を外すと正常、`-Minfo` は同じ。omp 版は影響なし）。CMakeLists.txt で C++14 を指定して回避。(b) crc64-acc, grrt-acc: `-O0` で、デバイスのコードに `acc routine seq` の関数の呼び出しだけがあり定義も宣言もない（NVVM の parse error。26.3, 26.11。単純な例では再現しない）。(c) minisweep（上の項目）。
   - pathfinder-acc/main.cpp は以前の `4359d4730` で CRLF が LF になっている（omp 版は CRLF。PR の差分には影響しない）。Python でファイルを書き換えるときは `newline=''` を使うこと。
 - **直前に終えた作業（2026-11-30）**: Makefile を upstream の形にそろえた（ユーザーが決定）。nvc++ 26.3、GPU 2台。
   - **済**: `df2b0b529`（attention, softmax の main() の dummy 引数をやめ、upstream の引数に戻した）、`9b1d22d64`（245件を `Makefile.nvc` だけにした。Makefile.NVD を名前を変えて run を omp 版の Makefile.nvc に合わせ、icpx の Makefile、Makefile.cpu/clang、`src/include/*-NVIDIA` 491件を削除。実行ファイルの名前を upstream に合わせた6件、データのパスを直した gd/affine/easyWave/mcmd、cuda 版の引数にした mixbench/thomas、引数を変えない swish の詳細はコミットのメッセージ）。245件ともビルドと run が通る。`src/include` には upstream の2ファイルだけが残り、`SDKBitMap.h` の `_OPENACC` の1行の変更だけが差分。
@@ -58,7 +58,7 @@
 - **次の候補**（どれから進めるかは未定）:
   1. （完了）残した deredundancy, openmp, winograd の名残の確認
   2. （完了）`prepare_data.sh` の29件
-  3. もともとの不具合: boxfilter の CPU（multicore）の `-O1` での失敗（既定のビルドは直した）、kalman（upstream の判定。8.1 に記録）。myocyte は直した。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
+  3. もともとの不具合: boxfilter の `-O0`/`-O1` は調べ終えた（コンパイラの問題の候補。5章）、kalman（upstream の判定。8.1 に記録）。myocyte は直した。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
   4. （調べ終えた）gang だけのループ: 直す必要のあるものはなかった（4章の記録）
 - **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全245件のビルドと実行に加えて、26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
 - **確認の手順**（scratchpad は日をまたぐと消える）:
@@ -359,7 +359,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 
 2026-11-30 に整理した。直したもの、PR から外したもの、8章に移したものは、末尾の「片付いた項目」に1行ずつ残した。
 
-- **boxfilter-acc**: 既定のビルドで FAIL していたのは直した（`4a4cb78e5`。`float4` の 16バイト境界の指定が、列の方向のカーネルで誤った結果を招いていた。7.5 に記録）。**残り**: `-acc=multicore -O1` では FAIL する（行の方向のカーネルの結果が実行ごとに変わる、競合のような症状）。`-acc=gpu -O1` は 26.3 で FAIL、26.11 では PASS。CPU で実行するのは既定ではないので、優先度は低い。
+- **（調べ終えた 2026-11-30。コードは変えない）boxfilter-acc の `-O0`/`-O1`**: OpenACC なし（ホストで逐次）ならどのレベルでも PASS、`-O2` 以上は GPU も multicore も PASS。`-O0`/`-O1` の失敗は2つに分かれる。(a) GPU（26.3 のみ。26.11 は PASS）: 行の方向は正しく、列の方向のカーネルが誤る。(b) multicore（26.3, 26.11）: 行の方向のカーネルで、約0.1〜1%の画素の1成分が1ずれ、数は実行ごとに変わる（作業用の配列 `uc4LocalData` から別の値を読んでいる）。宣言を gang のループの中に移す、`private(uc4LocalData)`、内側のループを `seq` にする、のどれでも直らない。コードは OpenACC として正しいので、**NVIDIA への報告の候補**（multicore の低い最適化で gang ごとの局所配列が分かれない疑い）。既定は GPU の `-O3` なので優先度は低い。
 - **simplemoc**: カーネル時間が約220秒、実行全体で約5分かかる（コードは変えていない）。
 
 ### 片付いた項目
