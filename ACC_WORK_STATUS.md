@@ -8,7 +8,7 @@
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
 - **直前に終えた作業（2026-11-30）**: 26.3 で回避した nvc++ の不具合が、nvhpc 26.11 でも起きるかを試した（リポジトリのコードは変えず、scratchpad のコピーで）。
-  - 26.11 でも起きる: eigenvalue の `while` ループ（`-O2` 以上で止まる）、pnpoly の `c = !c`（`-O3` で FAIL）、linearprobing の `atomic_ref`（戻り値を使わないとエラー）、`-mp=gpu` なしの "Could not find allocated-variable index"。後の2件は、ユーザーの指示で7章「NVIDIA への報告事項」に記録した。
+  - 26.11 でも起きる: eigenvalue の `while` ループ（`-O2` 以上で止まる）、pnpoly の `c = !c`（`-O3` で FAIL）、linearprobing の `atomic_ref`（戻り値を使わないとエラー）、`-mp=gpu` なしの "Could not find allocated-variable index"。4件とも、ユーザーの指示で7章「NVIDIA への報告事項」に記録した。
   - 26.11 で直っている: pnpoly の `k = j++`（26.3 では "Unknown variable reference" で変換に失敗。26.11 ではビルドでき PASS）。
   - pnpoly のチェックサムは 26.11 では 3896505（26.3 では 3938029）。多角形の辺の近くの点の判定が浮動小数点の計算の仕方で変わるためと見られ、PASS（基準の結果と最適化版の一致）で判定する。
   - 未確認: `-acc=gpu` だけのビルドで遅くなる問題（car, channelShuffle）が 26.11 で起きるか（ユーザーの指示で中断）。
@@ -356,7 +356,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 
 ## 7. NVIDIA への報告事項（nvc++ の不具合）
 
-ユーザーの指示で記録する（2026-11-30）。どちらも nvc++ 26.3 と 26.11（aarch64, GB200, `-gpu=cc100`）で起きることを確認した。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
+ユーザーの指示で記録する（2026-11-30）。4件とも nvc++ 26.3 と 26.11（aarch64, GB200, `-gpu=cc100`）で起きることを確認した。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
 
 ### 7.1 `std::atomic_ref` の `compare_exchange_strong` の戻り値を使わないと、OpenACC の計算領域でエラーになる
 
@@ -376,3 +376,26 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - **再現の手がかり**: flip-acc の `default(present)` を付ける前の `main.cpp`（`cfd1f6052^`）を `nvc++ -acc=gpu -gpu=cc100 -O3 -I../flip-cuda -c main.cpp` でコンパイルすると、`in_tensor` で起きる。
 - **関連して見つかったこと**: OpenMP なしのビルドでは、コード生成そのものが変わり、大幅に遅くなる場合がある（car が200倍、channelShuffle はカーネルの中のループが `memcpy` に置き換えられて終わらない。26.3 で確認。4章の `default(present)` の節）。
 
+### 7.3 `-O2` 以上で、OpenACC のカーネルの `while` ループが終わらなくなる（誤ったコンパイル）
+
+- **症状**: eigenvalue-acc の `recalculateEigenIntervals()`（`kernels.cpp`）の先頭の次のループが、`-O2` 以上でコンパイルすると終わらない。入力（`numEigenIntervals` の値）は `-O1` のときとまったく同じで、合計は `width` に一致している（各繰り返しで値を表示して確認した）。
+  ```cpp
+  uint index = 0;
+  while(currentIndex >= numEigenIntervals[index])   // numEigenIntervals: const uint *__restrict
+  {
+    currentIndex -= numEigenIntervals[index];
+    ++index;
+  }
+  ```
+- **条件**: `#pragma acc parallel loop vector_length(256) default(present)` の中。`-O2`, `-O3` で起き、`-O1` では起きない。`-acc=gpu` でも、`-acc=multicore` に `-mp=gpu` を加えた場合でも起きる。`-Kieee`, `-gpu=nofma`, `-Mnoinline`, `-Mnofprelaxed` では直らない。OpenACC なしのビルドや、同じ本文の eigenvalue-omp（`-mp=gpu -O3`）では起きない。
+- **期待する動作**: `-O1` と同じくループが終わること。ソースに未定義動作はない（範囲外の読み込みはなく、`uint` は符号なしでオーバーフローが定義されている。`__restrict` の約束も守られている。各スレッドは読むだけ）。
+- **回避策**: 個数をいったんローカル変数に読む（`uint cnt = numEigenIntervals[index]; while (currentIndex >= cnt) { currentIndex -= cnt; ++index; cnt = numEigenIntervals[index]; }`）。`index < width` の条件を足す、`for` と `break` にする、でも直る（eigenvalue-acc `4422219d7`）。
+- **再現の手がかり**: `4422219d7^` の eigenvalue-acc を `nvc++ -acc=gpu -gpu=cc100 -O3` でビルドし、`./main 16 1` を実行すると終わらない（`-O1` なら PASS）。生成コードは未確認（`-acc=multicore -mp=gpu` でも再現するので、CPU 向けのアセンブリで調べられる）。
+
+### 7.4 `-O2` 以上で、OpenACC のカーネルの `c = !c` が誤った結果になる（誤ったコンパイル）
+
+- **症状**: pnpoly-acc の `pnpoly_base()`（`kernel.h`、多角形の点の内外判定）で、交差のたびに `c = !c;` で `int c` を反転させるループが、`-O2` 以上で誤った結果を出す（26.3 では、基準の結果が先頭20万点のうち67868点でホストでの計算と食い違った）。`c ^= 1;` に変えると正しくなる。`c` を配列（`int c[1]`）にしても正しくなる。
+- **条件**: `#pragma acc parallel loop gang vector vector_length(256)` の中。`-O1` と `-O0` では起きない。`-acc=multicore` では起きない（26.3 で確認）。ループの書き方を変えたり（`k` をループの外で引き継がない）、`#pragma acc loop seq` を付けたりしても直らない（26.3 で確認）。
+- **期待する動作**: `c ^= 1` と同じ結果になること（`c` は 0 か 1）。
+- **回避策**: `c ^= 1;` にする（pnpoly-acc `74cfca2e3`）。
+- **再現の手がかり**: 今の pnpoly-acc の `kernel.h` の `c ^= 1;` を `c = !c;` に戻し、`nvc++ -acc -mp=gpu -gpu=cc100 -O3 main.cpp` でビルドして `./main 2` を実行すると FAIL（26.11 で確認）。
