@@ -7,7 +7,8 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-30）**: Makefile を upstream の形にそろえた（ユーザーが決定）。nvc++ 26.3、GPU 2台。
+- **現在の作業（2026-11-30）**: CMake への移行を始めた（ユーザーの指示）。まず upstream の CMake の仕組み（`CMakeLists.txt`、`cmake/modules/BenchmarkMacros.cmake`、`CMakePresets.json`、`CMAKE_BUILD.md`）を調べ、acc モデルの足し方を決める。nvc++ 26.3、GPU 2台。
+- **直前に終えた作業（2026-11-30）**: Makefile を upstream の形にそろえた（ユーザーが決定）。nvc++ 26.3、GPU 2台。
   - **済**: `df2b0b529`（attention, softmax の main() の dummy 引数をやめ、upstream の引数に戻した）、`9b1d22d64`（245件を `Makefile.nvc` だけにした。Makefile.NVD を名前を変えて run を omp 版の Makefile.nvc に合わせ、icpx の Makefile、Makefile.cpu/clang、`src/include/*-NVIDIA` 491件を削除。実行ファイルの名前を upstream に合わせた6件、データのパスを直した gd/affine/easyWave/mcmd、cuda 版の引数にした mixbench/thomas、引数を変えない swish の詳細はコミットのメッセージ）。245件ともビルドと run が通る。`src/include` には upstream の2ファイルだけが残り、`SDKBitMap.h` の `_OPENACC` の1行の変更だけが差分。
   - **upstream の引数で FAIL するもの（omp 版も同じ。acc 版の問題ではない）**: 8.10 に記録した（7件）。mixbench と thomas の run の引数の不足は 8.11。
   - **minisweep-acc（直した `1cfecc12f`）**: 反復ごとに `vi` と `vo` のホストのポインタを入れ替えるが、データ句のないカーネルが、1回目のデバイスのアドレスを使い続けていた（2回目は入力に出力を上書き）。`present(vi[0:v_size], vo[0:v_size])` を加えて直した。26.11 でも同じ（`-mp=gpu` の有無によらない）。**NVIDIA への報告の候補**（データ句に書いたポインタ変数を領域の中で入れ替える書き方が、OpenACC の仕様で許されるかを確かめてから、7章に加えるかを決める）。
