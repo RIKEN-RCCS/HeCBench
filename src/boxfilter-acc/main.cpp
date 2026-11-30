@@ -23,7 +23,10 @@ typedef struct __attribute__((__aligned__(4)))
   unsigned char w;
 } uchar4;
 
-typedef struct __attribute__((__aligned__(16)))
+// Not aligned to 16 bytes: with __aligned__(16), nvc++ 26.3 computes wrong G and B
+// values in the column kernel (only x is right). The type is never mapped to device
+// memory, so the alignment is not needed.
+typedef struct
 {
   float x;
   float y;
