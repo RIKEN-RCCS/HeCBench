@@ -9,7 +9,7 @@
 
 - **現在の作業（2026-11-30）**: Makefile を upstream の形にそろえた（ユーザーが決定）。nvc++ 26.3、GPU 2台。
   - **済**: `df2b0b529`（attention, softmax の main() の dummy 引数をやめ、upstream の引数に戻した）、`9b1d22d64`（245件を `Makefile.nvc` だけにした。Makefile.NVD を名前を変えて run を omp 版の Makefile.nvc に合わせ、icpx の Makefile、Makefile.cpu/clang、`src/include/*-NVIDIA` 491件を削除。実行ファイルの名前を upstream に合わせた6件、データのパスを直した gd/affine/easyWave/mcmd、cuda 版の引数にした mixbench/thomas、引数を変えない swish の詳細はコミットのメッセージ）。245件ともビルドと run が通る。`src/include` には upstream の2ファイルだけが残り、`SDKBitMap.h` の `_OPENACC` の1行の変更だけが差分。
-  - **upstream の引数で FAIL するもの（omp 版も同じ。acc 版の問題ではない）**: atomicIntrinsics, background-subtract, crc64, keogh, matern, s8n（omp も FAIL）、adamw（omp は error 719 で異常終了、acc は FAIL）。8章に加える候補。mixbench と thomas は upstream の omp の run の引数が足りない（8章の候補）。
+  - **upstream の引数で FAIL するもの（omp 版も同じ。acc 版の問題ではない）**: 8.10 に記録した（7件）。mixbench と thomas の run の引数の不足は 8.11。
   - **minisweep-acc（直した `1cfecc12f`）**: 反復ごとに `vi` と `vo` のホストのポインタを入れ替えるが、データ句のないカーネルが、1回目のデバイスのアドレスを使い続けていた（2回目は入力に出力を上書き）。`present(vi[0:v_size], vo[0:v_size])` を加えて直した。26.11 でも同じ（`-mp=gpu` の有無によらない）。**NVIDIA への報告の候補**（データ句に書いたポインタ変数を領域の中で入れ替える書き方が、OpenACC の仕様で許されるかを確かめてから、7章に加えるかを決める）。
   - **後で決めること**: acc のディレクトリに、upstream にない実行結果のファイルが追跡されている（affine-acc/result.raw, laplace-acc/temperature.dat, sheath-acc/result.dat, easyWave-acc/error.msg。実行すると上書きされる）。データのアーカイブも、omp 版は `.dvc` なのに acc 版は本体を追跡している（clink-acc/data.tar.gz, mt-acc/data.tar.gz, testSNAP-acc/refdata.tar.gz）。VERIFY=yes の `-fopenacc` も未確認。
   - 確認に使ったデータ: `diamond-sycl/long.fastq.gz`（data.tar.bz から）、`mt-acc/data/`（data.tar.gz から）を展開した（追跡されていない）。
@@ -512,3 +512,21 @@ DVC で管理されているのに、どの CMakeLists.txt にも `UNZIPFILE` �
 - **原因**: `kernel/embedded_fehlberg_7_8.c` が、各段階の入力を `initvalu[i] = initvalu_temp[i] + h * (...)` と、入力の配列 `initvalu`（呼び出し元の `y[k-1]`）に書いている。cuda 版は `initvalu_temp[i] = initvalu[i] + h * (...)` と作業用の配列に書く（omp 版にもその行がコメントとして残っている）。そのため、ステップの後の `y[k-1]` が最後の段階の値になり、出力の時刻 k-1 の値が誤り、`solver()` が誤差が大きいときに同じステップをやり直す計算も、書き換えられた値から始まる。
 - **提案**: 関数の最後で `memcpy(initvalu, initvalu_temp, sizeof(fp)*EQUATIONS)` で元に戻す（acc 版 `f0b34e101`。acc 版はこれで cuda 版と一致する）か、cuda 版と同じく作業用の配列に書く。
 - **ほかに見つけたこと**: 同じ関数が `finavalu_temp[i]`（13個）を解放せずに `free(finavalu_temp)` だけしているので、メモリが漏れる。
+
+### 8.10 nvc++ で、upstream の run の引数のとき FAIL する omp 版（7件）
+
+- **確かめた条件**: upstream の `<name>-omp/Makefile.nvc` の run ターゲットそのまま（`make -f Makefile.nvc SM=cc100 run`）、nvc++ 26.3、GB200。ほかのコンパイラや GPU では確かめていない。acc 版も同じ引数で FAIL する（acc 版の問題ではないと判断した。acc 版の Makefile を upstream の引数に合わせた `9b1d22d64` の確認で見つかった。以前の src2 の引数では問題として記録されていなかった）。
+- **adamw-omp**（`./main 1000000 100`）: `fused_4bit_kernel`（`kernels.h` 233行目）で `cuMemcpyDtoHAsync returned error 719 (CUDA_ERROR_LAUNCH_FAILED)` となり、異常終了する。acc 版は最後まで動くが `Absolute maximum error: 0.012295`、FAIL。
+- **atomicIntrinsics-omp**（`./main 27 100`）: `atomicInc failed: 8 != 0`、`atomicDec failed: 106 != 0`、FAIL。acc 版も同じ値。
+- **background-subtract-omp**（`./main 4096 2048 0 102` と `... 1 102`）: 2回とも `Max error is 203`、FAIL。acc 版も同じ。
+- **crc64-omp**（`./main 10 5 33554432`）: 10回のテストがすべて `fail fail`。acc 版も同じ。
+- **keogh-omp**（`./main 256 20000000 100`）: 1か所で結果が食い違い（`278 7891330.500000 7891331.000000`、単精度の丸めの差に見える）、FAIL。acc 版も FAIL（食い違いの場所と値は違う: `64 79391.398438 79391.367188`）。許容誤差が厳しすぎる可能性がある。
+- **matern-omp**（`./main 300 100`）: 4つの長さのスケールすべてで check = FAIL（例: `actual=0.055472 expected=0.091104`）。acc 版も FAIL（`actual=0.000000`。値は omp と違う）。
+- **s8n-omp**（`./main 1513 2048 100`）: FAIL。acc 版も同じ。
+- **提案**: それぞれ、検証の方法か実装を見直してもらう。keogh は許容誤差、ほかは結果そのものが違うので実装の問題の可能性がある。
+
+### 8.11 mixbench-omp, thomas-omp: run ターゲットの引数が足りない
+
+- **mixbench-omp**: `Makefile.nvc` の run は `./main 8192` だが、プログラムは `<compute iterations> <repeat>` の2つを要求し、`Usage:` を表示して終わる。cuda 版の run は `./main 8192 1000`。
+- **thomas-omp**: run は `./main 1024 16384 64` だが、プログラムは `[system size] [#systems] [thread block size] [repeat]` の4つを要求する（`argc != 5`）。cuda 版の run は `./main 1024 16384 64 100`。
+- **提案**: omp 版の run を cuda 版と同じ引数にする。acc 版はそうした（`9b1d22d64`）。
