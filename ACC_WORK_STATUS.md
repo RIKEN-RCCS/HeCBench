@@ -7,6 +7,7 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
+- **現在の作業（2026-11-30）**: boxfilter-acc が FAIL する問題（5章）を調べている。nvc++ 26.3。まず症状を再現し、omp・cuda 版と比べる。
 - **直前に終えた作業（2026-11-30）**: 26.3 で回避した nvc++ の不具合が、nvhpc 26.11 でも起きるかを試した（リポジトリのコードは変えず、scratchpad のコピーで）。
   - 26.11 でも起きる: eigenvalue の `while` ループ（`-O2` 以上で止まる）、pnpoly の `c = !c`（`-O3` で FAIL）、linearprobing の `atomic_ref`（戻り値を使わないとエラー）、`-mp=gpu` なしの "Could not find allocated-variable index"。4件とも、ユーザーの指示で7章「NVIDIA への報告事項」に記録した。
   - 26.11 で直っている: pnpoly の `k = j++`（26.3 では "Unknown variable reference" で変換に失敗。26.11 ではビルドでき PASS）。
