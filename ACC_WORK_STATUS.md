@@ -7,10 +7,10 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-30）**: myocyte-acc の出力が `nan` になる問題（5章、8.9）を調べている。nvc++ 26.3。**原因は分かったが、リポジトリのコードはまだ変えていない**（scratchpad のコピーで確認）。
+- **直前に終えた作業（2026-11-30）**: myocyte-acc の出力が `nan` になる問題を、ユーザーと決めた案2で直した（原因1 `c9f44bf30`、原因2 `f0b34e101`）。以下は調べた内容。
   - **原因1（acc 版だけの問題）**: `kernel/embedded_fehlberg_7_8.c` で、13回の `master()` の呼び出しのたびに、呼び出しの後で `#pragma acc update self(finavalu)` をしていた。`master()` は中で結果をホストに戻し、`nan` と無限大を 0.0001 に置き換えるが、この後の `update self` がデバイスの置き換え前の値（`nan` を含む）でホストの値を上書きしていた。4回目の呼び出しの `finavalu[35]` の `nan` が広がり、誤差 `err` も `nan` になる（`err[i] > 0` が成り立たず、やり直しもされない）。omp 版にはこの余分な転送がない。**`update self(finavalu)` と、`master()` と重なる `update device(initvalu)` を13か所ずつ外すと、acc 版の出力は omp 版とバイト単位で一致する**。
   - **原因2（upstream に共通の問題）**: `embedded_fehlberg_7_8()` が各段階で入力の配列 `initvalu`（呼び出し元の `y[k-1]`）そのものを書き換える（cuda 版は作業用の `initvalu_temp` に書く）。そのため、出力の時刻 k-1 の値が最後の段階の値になり、`solver()` が誤差が大きいときにやり直す計算も、書き換えられた値から始まってしまう。omp 版の出力が発散しているのはこのため。**関数の最後で `memcpy(initvalu, initvalu_temp, ...)` で元に戻すと、acc 版の出力は cuda 版と一致する**（時刻0は完全に一致、100ステップで最大の相対誤差 3.8e-6）。
-  - 次: 原因1と2の直し方をユーザーに確認する（2は omp 版とは違う動作になる）。
+  - 結果: 原因1を直すと出力が omp 版と一致し、原因2も直すと cuda 版と一致する（`-time 100`）。既定の `-time 10000` では、解法の許容誤差が `10/xmax` = 1e-3 になり、29ステップ目から cuda 版との差が 1e-3 を超え、終わりのほうでは主に0に近い値で差が大きい（最大は 9190ステップ目の47番目、acc 0.0109、cuda -3.6e-5）。時間刻みを自動で選ぶ解法の、単精度の丸めの差による刻みの違いが積み重なったものと見られるが、確かめてはいない。既定の実行のカーネル時間は 12.9〜16.1秒（直す前は `nan` のためやり直しがなく 3.6秒）。
 - **直前に終えた作業（2026-11-30）**: boxfilter を nvhpc 26.11 で確かめた（scratchpad のコピーで）。
   - 16バイトの指定がある元のコード: GPU の `-O3`（`-mp=gpu` あり・なし）で FAIL、`-O1` で PASS。**16バイトの指定の件は 26.11 でも起きる**ので、今の修正は必要。
   - 指定を外した今のコード: GPU は `-O3`・`-O1` とも PASS（26.3 で FAIL していた `-acc=gpu -O1` も 26.11 では PASS）。
@@ -41,7 +41,7 @@
 - **次の候補**（どれから進めるかは未定）:
   1. （完了）残した deredundancy, openmp, winograd の名残の確認
   2. （完了）`prepare_data.sh` の29件
-  3. もともとの不具合: boxfilter の `-O1` での失敗（既定のビルドは直した）、kalman（upstream の判定）、myocyte（`nan`）。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
+  3. もともとの不具合: boxfilter の CPU（multicore）の `-O1` での失敗（既定のビルドは直した）、kalman（upstream の判定。8.1 に記録）。myocyte は直した。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
   4. gang だけのループの候補33件の性能、blas-gemm の書き直し
 - **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全247件のビルドと実行に加えて、26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
 - **確認の手順**（scratchpad は日をまたぐと消える）:
@@ -344,7 +344,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
   - 選択肢: (a) CMake には対応しない（CMakeLists.txt を削除し、Makefile だけにする）、(b) マクロに acc モデル（`HECBENCH_ENABLE_OPENACC`、nvc++ の `-acc` など）を足し、324件を `MODEL acc` に直す。
 - **通常の Makefile**: `-acc/Makefile` はほぼすべて `CC = icpx` で、`-fopenacc -fopenacc-targets=spir64` を指定している（`-omp` の Makefile を機械的に置き換えたものと見られる）。実際に使えるのは Makefile.NVD（nvc++）だけ。upstream に合わせて `Makefile` をどうするか（Makefile.NVD を Makefile に統合するかなど）を決める必要がある。
 - **heartwall-acc**: status2 では build err だが、OpenMP の名残はない。原因は未調査。
-- **myocyte-acc の出力が `nan`**: `output.txt` の約92万行のうち87万行が `nan`。`1520707d9` より前の状態（`omp.h` あり、`-mp=gpu`）でも同じなので、もともとの不具合。omp 版には `nan` がないが、時刻 0 の値（`y[0][0][0]=1.13e30`）が入力 `data/myocyte/y.txt` の先頭（1.37e-3）と合っていないので、upstream の実装も含めて調べる必要がある。実行コマンドは Makefile.NVD の50行目の COMMAND（`-time 10000`）で、`include/myocyte-NVIDIA` の COMMAND は上書きされている。
+- **（直した `c9f44bf30`, `f0b34e101`）myocyte-acc の出力が `nan` になっていた**: `output.txt` の約92万行のうち87万行が `nan`。`1520707d9` より前の状態（`omp.h` あり、`-mp=gpu`）でも同じなので、もともとの不具合。omp 版には `nan` がないが、時刻 0 の値（`y[0][0][0]=1.13e30`）が入力 `data/myocyte/y.txt` の先頭（1.37e-3）と合っていないので、upstream の実装も含めて調べる必要がある。実行コマンドは Makefile.NVD の50行目の COMMAND（`-time 10000`）で、`include/myocyte-NVIDIA` の COMMAND は上書きされている。
 - **upstream の `myocyte-omp/Makefile.nvc` が壊れている**: リンクのルールの行の続け方が誤っていて、ビルドできない（比較のときは手でビルドした）。
 - **simplemoc**: カーネル時間が約220秒、実行全体で約5分かかる（コードは変えていない）。
 - **（直した `4422219d7`）eigenvalue-acc は `-O2` 以上でビルドすると止まっていた**: 引数が `16 1` でも、"Executing kernel for 1 iterations" と表示した後で終わらない。`-O1` なら PASS（`2048 10000` で 662µs）。eigenvalue-omp は `-O3` で PASS。nvc++ 26.3 の最適化の問題の可能性があるが、GPU 向けのコードかホスト側かは未確認。upstream の eigenvalue-omp の Makefile.nvc も壊れている（存在しない `main2.o` を要求する）。
@@ -495,6 +495,9 @@ DVC で管理されているのに、どの CMakeLists.txt にも `UNZIPFILE` �
 - **症状**: `computeMIS()` のループは `for (int n = 0; n < 100; n++)` と100回に固定されているのに、時間を引数の `repeat`（既定の実行コマンドでは 100000）で割っているため、`compute time: 0.000000 s` と表示され、スループットも過大になる。mis-omp も同じ（mis-cuda は `n < repeat` で正しい）。acc 版は omp 版に合わせた状態。
 - **提案**: ループを `n < repeat` にする（cuda 版と同じ）。
 
-### 8.9 myocyte: omp 版の出力の初期値が入力と合っていない
+### 8.9 myocyte-omp: Runge-Kutta-Fehlberg の各段階が入力の値を書き換え、結果が発散する
 
-- **症状**: myocyte-omp の `output.txt` の時刻0の値（`y[0][0][0]=1.13e30` など）が、入力 `data/myocyte/y.txt` の先頭（1.37e-3）と合っていない。acc 版は、出力の約92万行のうち87万行が `nan` になる（acc 版の問題として別に調べる予定）。upstream の実装の正しさも確かめたほうがよい。
+- **症状**: myocyte-omp の `output.txt` の時刻0の値（`y[0][0][0]=1.13e30` など）が、入力 `data/myocyte/y.txt` の先頭（1.37e-3）と合わず、値は発散している。myocyte-cuda は正しい（時刻0が入力と一致する）。
+- **原因**: `kernel/embedded_fehlberg_7_8.c` が、各段階の入力を `initvalu[i] = initvalu_temp[i] + h * (...)` と、入力の配列 `initvalu`（呼び出し元の `y[k-1]`）に書いている。cuda 版は `initvalu_temp[i] = initvalu[i] + h * (...)` と作業用の配列に書く（omp 版にもその行がコメントとして残っている）。そのため、ステップの後の `y[k-1]` が最後の段階の値になり、出力の時刻 k-1 の値が誤り、`solver()` が誤差が大きいときに同じステップをやり直す計算も、書き換えられた値から始まる。
+- **提案**: 関数の最後で `memcpy(initvalu, initvalu_temp, sizeof(fp)*EQUATIONS)` で元に戻す（acc 版 `f0b34e101`。acc 版はこれで cuda 版と一致する）か、cuda 版と同じく作業用の配列に書く。
+- **ほかに見つけたこと**: 同じ関数が `finavalu_temp[i]`（13個）を解放せずに `free(finavalu_temp)` だけしているので、メモリが漏れる。
