@@ -7,20 +7,13 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-30）**: CMake への移行を始めた（ユーザーの指示）。まず upstream の CMake の仕組み（`CMakeLists.txt`、`cmake/modules/BenchmarkMacros.cmake`、`CMakePresets.json`、`CMAKE_BUILD.md`）を調べ、acc モデルの足し方を決める。nvc++ 26.3、GPU 2台。
-  - **進み具合（コミットしていない変更あり）**: (1) `CMakeLists.txt` に `HECBENCH_ENABLE_OPENACC`（既定 OFF。既存のプリセットは各モデルを明示しているので、ON だと cuda などのプリセットでも g++ の `-fopenacc` で acc 版をビルドしてしまう）と `find_package(OpenACC)`、(2) `BenchmarkMacros.cmake` に `MODEL acc`（`HECBENCH_ACC_TARGET`, `HECBENCH_ACC_TARGET_BACKEND`, `HECBENCH_ACC_FASTMATH`）、(3) `src/CMakeLists.txt` の `foreach(MODEL ...)` に acc、一覧に swish（acc 版だけ）、(4) `CMakePresets.json` に `openacc-nvidia-sm90/80/70`（`-acc=gpu;-mp=gpu`、`-gpu=ccXX`。Makefile.nvc と同じフラグ）、(5) 245件の `CMakeLists.txt` を upstream の omp 版から作り直した（`MODEL acc`。234件は元々 omp 版と同じだった。違った11件は acc 版のコピーが古いもの: UNZIPFILE や C_AS_CXX の欠け。b+tree, divergence, minimap2 は acc 版のソースの構成が違うので要確認）。
-  - 構成は通り245件が登録された。いま scratchpad の `cmk/build` で全件をビルドしている（`cmake --preset openacc-nvidia-sm90 -B ... -DHECBENCH_ACC_TARGET_BACKEND=-gpu=cc100`、ninja）。
-  - **2026-11-30 の続き（コミットしていない変更あり。上の(1)〜(5)に加えて）**: `CMAKE_BUILD.md` に OpenACC を書いた。b+tree の CMakeLists に `util/timer/timer.c` と include を追加、linearprobing に `CXX_STANDARD 20`（`std::atomic_ref`）、spm-acc/main.cpp の OpenMP の名残（データ領域の閉じ括弧だけが `#ifdef OMP_TARGET` の中）を直し、Makefile.nvc の `-DOMP_TARGET` を削除（CRLF を保った。Makefile.nvc で PASS を確認）。
-  - **結果**: `cmake -DCMAKE_BUILD_TYPE=Release --preset openacc-nvidia-sm90 -B <dir> -DHECBENCH_ACC_TARGET_BACKEND=-gpu=cc100` で245件ともビルドできた。`CMAKE_BUILD_TYPE` なし（-O0）だと crc64 と grrt がデバイスのコード生成で失敗（26.3/26.11 とも、Makefile.nvc の OPTIMIZE=no でも同じ。`#pragma acc routine` の付け方の問題の可能性: crc64 は 1119 行の `acc routine seq` がコメント行の前にあり、grrt は `K2_find` に routine がない？要確認）。upstream では acc 版も omp 版も ctest のテストは登録されていない（TEST_REGEX は39件だけ）。
-  - **実行中だったもの**: CMake でビルドした実行ファイルを Makefile.nvc の run と同じ引数で実行（scratchpad の `cmk/runcm.sh`、`cmk/cmds.tsv`、結果は `cmk/res/`）。終わっていれば、`mk/res*/` の Makefile での結果と PASS/FAIL を比べる。
-  - **次**: 実行結果を確かめる → crc64/grrt の -O0 を調べる → spm-omp が CMake では `-DOMP_TARGET` なしで CPU 版になる件を確かめて8章の候補に → CMake の変更をコミット（基盤、245件の CMakeLists、b+tree/linearprobing、spm を分けて）。
-  - **2回目のセッション（2026-11-30）**: scratchpad が消えていたので作り直し、全件の CMake のビルドと実行をやり直し中（`cmk/all.sh`。前回の実行が202件で止まったのは、プログラムが標準入力を読んで一覧を食べたため。`< /dev/null` にした）。
-    - **ユーザーの決定**: acc 版の CMakeLists.txt は、Makefile.nvc の既定と同じマクロを定義する（upstream の omp 版の CMake は定義していない）。追加した: cfd `-DOUTPUT`、mallocFree `-DUM`、md `-DSINGLE_PRECISION`、streamcluster `-DPROFILE_TMP`、deredundancy `-DACC_REDUCE`、su3 `-DMILC_COMPLEX`、dslash `-DMILC_COMPLEX -DLDIM=32 -DPRECISION=1`、winograd `-DMAP_SIZE=1024`、lsqt `-DDEBUG`（乱数の種の固定）と `ENABLE_FASTMATH`。既定で無効のもの（backprop, hellinger, lci, pathfinder, stencil3d）は加えない。multimaterial は実行ファイルごとにマクロが違うので、CMake の1つのターゲットはマクロなしの版のまま。
-    - face-acc: GPU 版を選ぶマクロ `OMP_TARGET` を `ACC_TARGET` に改名し（deredundancy の前例）、CMakeLists.txt で定義した（定義しないと CPU 版になる）。
-    - **8章の候補**: upstream の face, frna, gc, spm の omp 版は、ソースが `OMP_TARGET` を使い Makefile では定義するのに、CMakeLists.txt では定義していない（CMake でビルドすると GPU を使わない。prna は定義している）。ほかに、Makefile と CMake でマクロが違うものが多数（上の一覧と同じ）。
-    - crc64/grrt の -O0 の失敗: デバイスのコードに `crc64` の呼び出しだけがあり、定義も宣言もない（NVVM の parse error）。単純な例では再現しない。CMake で `CMAKE_BUILD_TYPE` を指定しない場合だけなので、優先度は低い。
-    - 次: 全件の実行結果を Makefile と比べる → 上で変えた11件（face と9件のマクロ、lsqt）を再ビルド・再実行 → コミット。
-  - 参考: pathfinder-acc/main.cpp は以前の `4359d4730` で CRLF が LF になっている（omp 版は CRLF。PR の差分には影響しない）。Python でファイルを書き換えるときは `newline=''` を使うこと。
+- **直前に終えた作業（2026-11-30）**: CMake への移行（ユーザーの指示）。nvc++ 26.3、GPU 2台。
+  - コミット: `ec5c4f0ee`（CMake に `MODEL acc`、`HECBENCH_ENABLE_OPENACC` は既定 OFF、プリセット `openacc-nvidia-sm70/80/90`、`CMAKE_BUILD.md`）、`48d19eb07`（245件の CMakeLists.txt を upstream の omp 版から `MODEL acc` で作り直し、acc 版のソースと Makefile.nvc の既定のマクロに合わせた。詳細はコミットのメッセージ）、`f77517214`（spm-acc の OpenMP の名残）、`d0b8f2992`（face-acc の `OMP_TARGET` を `ACC_TARGET` に改名）。
+  - **ユーザーの決定**: acc 版の CMakeLists.txt は、Makefile.nvc の既定と同じマクロを定義する（upstream の omp 版の CMake は定義していない）。
+  - **確認**: `cmake -DCMAKE_BUILD_TYPE=Release --preset openacc-nvidia-sm90 -B <dir> -DHECBENCH_ACC_TARGET_BACKEND=-gpu=cc100` で245件ともビルドでき、Makefile.nvc の run と同じ引数で実行して、Makefile での結果と同じ（FAIL は 8.10 の7件だけ）。upstream では acc 版も omp 版も ctest のテストは登録されていないので、ctest は使えない。
+  - **注意**: Release は nvc++ で `-fast -O3 -DNDEBUG`、C++ の規格は CMake が C++17（Makefile.nvc は多くが C++14）。`CMAKE_BUILD_TYPE` を指定しないと最適化なしになり、crc64 と grrt がデバイスのコード生成で失敗する（下の NVIDIA への報告の候補）。
+  - **NVIDIA への報告の候補（未確定。7章に加えるかは要判断）**: (a) hotspot3D-acc: C++17 で、`collapse(2)` のカーネルが illegal address で失敗（26.3, 26.11。C++14 なら正常、`collapse` を外すと正常、`-Minfo` は同じ。omp 版は影響なし）。CMakeLists.txt で C++14 を指定して回避。(b) crc64-acc, grrt-acc: `-O0` で、デバイスのコードに `acc routine seq` の関数の呼び出しだけがあり定義も宣言もない（NVVM の parse error。26.3, 26.11。単純な例では再現しない）。(c) minisweep（上の項目）。
+  - pathfinder-acc/main.cpp は以前の `4359d4730` で CRLF が LF になっている（omp 版は CRLF。PR の差分には影響しない）。Python でファイルを書き換えるときは `newline=''` を使うこと。
 - **直前に終えた作業（2026-11-30）**: Makefile を upstream の形にそろえた（ユーザーが決定）。nvc++ 26.3、GPU 2台。
   - **済**: `df2b0b529`（attention, softmax の main() の dummy 引数をやめ、upstream の引数に戻した）、`9b1d22d64`（245件を `Makefile.nvc` だけにした。Makefile.NVD を名前を変えて run を omp 版の Makefile.nvc に合わせ、icpx の Makefile、Makefile.cpu/clang、`src/include/*-NVIDIA` 491件を削除。実行ファイルの名前を upstream に合わせた6件、データのパスを直した gd/affine/easyWave/mcmd、cuda 版の引数にした mixbench/thomas、引数を変えない swish の詳細はコミットのメッセージ）。245件ともビルドと run が通る。`src/include` には upstream の2ファイルだけが残り、`SDKBitMap.h` の `_OPENACC` の1行の変更だけが差分。
   - **upstream の引数で FAIL するもの（omp 版も同じ。acc 版の問題ではない）**: 8.10 に記録した（7件）。mixbench と thomas の run の引数の不足は 8.11。
@@ -365,16 +358,13 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 
 2026-11-30 に整理した。直したもの、PR から外したもの、8章に移したものは、末尾の「片付いた項目」に1行ずつ残した。
 
-- **CMake**: `-acc` の CMakeLists.txt（PR から外した版を除いた今は245件）は、すべて `-omp` のコピー（`MODEL omp`、先頭のコメントも `# <name>-omp/CMakeLists.txt`）。
-  - upstream の CMake は OpenACC を扱えない: `src/CMakeLists.txt:594` の `foreach(MODEL cuda hip sycl omp)` に acc がなく、`cmake/modules/BenchmarkMacros.cmake` の MODEL も cuda/hip/sycl/omp だけ。
-  - そのため今は読み込まれていないが、594行目に acc を足すだけだと、ターゲット名 `<name>-omp` が `-omp` 版と重複してエラーになる。
-  - 方針: 最終的には (b) CMake でビルドする（2026-11-26 にユーザーが決定）。マクロに acc モデル（`HECBENCH_ENABLE_OPENACC`、nvc++ の `-acc` など）を足し、245件を `MODEL acc` に直す。それまでの確認は Makefile.NVD で行う。
-- **通常の Makefile**: `-acc/Makefile` はほぼすべて `CC = icpx` で、`-fopenacc -fopenacc-targets=spir64` を指定している（`-omp` の Makefile を機械的に置き換えたものと見られる）。実際に使えるのは Makefile.NVD（nvc++）だけ。upstream に合わせて `Makefile` をどうするか（Makefile.NVD を Makefile に統合するかなど）を決める必要がある。
 - **boxfilter-acc**: 既定のビルドで FAIL していたのは直した（`4a4cb78e5`。`float4` の 16バイト境界の指定が、列の方向のカーネルで誤った結果を招いていた。7.5 に記録）。**残り**: `-acc=multicore -O1` では FAIL する（行の方向のカーネルの結果が実行ごとに変わる、競合のような症状）。`-acc=gpu -O1` は 26.3 で FAIL、26.11 では PASS。CPU で実行するのは既定ではないので、優先度は低い。
 - **simplemoc**: カーネル時間が約220秒、実行全体で約5分かかる（コードは変えていない）。
 
 ### 片付いた項目
 
+- 通常の Makefile（icpx 向け）と Makefile.NVD: `Makefile.nvc` だけにした（`9b1d22d64`, `23f2bcf70`）。
+- CMake: `MODEL acc` で245件を登録した（`ec5c4f0ee`, `48d19eb07`）。
 - Makefile.NVD がなかった binomial, blas-gemm, miniFE: どれも PR から外した（1章の表）。
 - heartwall（build err）, dct8x8（カーネルの中の `omp_get_thread_num()`）: PR から外した（1章の表、4章 A）。
 - myocyte-acc の出力が `nan`: 直した（`c9f44bf30`, `f0b34e101`）。upstream の問題は 8.9。
@@ -545,3 +535,9 @@ DVC で管理されているのに、どの CMakeLists.txt にも `UNZIPFILE` �
 - **mixbench-omp**: `Makefile.nvc` の run は `./main 8192` だが、プログラムは `<compute iterations> <repeat>` の2つを要求し、`Usage:` を表示して終わる。cuda 版の run は `./main 8192 1000`。
 - **thomas-omp**: run は `./main 1024 16384 64` だが、プログラムは `[system size] [#systems] [thread block size] [repeat]` の4つを要求する（`argc != 5`）。cuda 版の run は `./main 1024 16384 64 100`。
 - **提案**: omp 版の run を cuda 版と同じ引数にする。acc 版はそうした（`9b1d22d64`）。
+
+### 8.12 CMake: Makefile と違う条件でビルドされる omp 版（マクロの定義の欠け）
+
+- **GPU を使わない版になるもの**: face-omp, frna-omp, gc-omp, spm-omp は、ソースが `OMP_TARGET` で `omp declare target` やデータ領域を切り替え、Makefile（`Makefile`, `Makefile.nvc`, `Makefile.aomp`）では `-DOMP_TARGET` を定義するのに、CMakeLists.txt では定義していない。CMake でビルドすると GPU を使わない版になる（prna-omp は定義している）。
+- **計算の条件が違うもの**: Makefile.nvc が既定で定義するマクロを、CMakeLists.txt が定義していない: cfd `-DOUTPUT`、mallocFree `-DUM`、md `-DSINGLE_PRECISION`、streamcluster `-DPROFILE_TMP`、deredundancy `-DOMP_REDUCE`、su3 `-DMILC_COMPLEX`、dslash `-DMILC_COMPLEX -DLDIM=32 -DPRECISION=2`、winograd `-DMAP_SIZE`、lsqt `-DDEBUG`（乱数の種の固定）と fastmath。multimaterial は Makefile が3つの版（なし、`-DFUSED`、`-DFUSED -DLINKED`）を作るが、CMake は1つ。
+- **提案**: CMakeLists.txt の `COMPILE_OPTIONS` で Makefile と同じマクロを定義する（acc 版はそうした。`48d19eb07`）。
