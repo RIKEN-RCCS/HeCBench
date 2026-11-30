@@ -7,7 +7,11 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-30）**: 26.3 で回避した nvc++ の不具合が、nvhpc 26.11 でも起きるかを試している（eigenvalue の `while` ループ、pnpoly の `c = !c` と `k = j++`、linearprobing の `atomic_ref`、`-mp=gpu` なしの "Could not find allocated-variable index"）。リポジトリのコードは変えず、scratchpad のコピーで試す。GPU は2基。
+- **直前に終えた作業（2026-11-30）**: 26.3 で回避した nvc++ の不具合が、nvhpc 26.11 でも起きるかを試した（リポジトリのコードは変えず、scratchpad のコピーで）。
+  - 26.11 でも起きる: eigenvalue の `while` ループ（`-O2` 以上で止まる）、pnpoly の `c = !c`（`-O3` で FAIL）、linearprobing の `atomic_ref`（戻り値を使わないとエラー）、`-mp=gpu` なしの "Could not find allocated-variable index"。後の2件は、ユーザーの指示で7章「NVIDIA への報告事項」に記録した。
+  - 26.11 で直っている: pnpoly の `k = j++`（26.3 では "Unknown variable reference" で変換に失敗。26.11 ではビルドでき PASS）。
+  - pnpoly のチェックサムは 26.11 では 3896505（26.3 では 3938029）。多角形の辺の近くの点の判定が浮動小数点の計算の仕方で変わるためと見られ、PASS（基準の結果と最適化版の一致）で判定する。
+  - 未確認: `-acc=gpu` だけのビルドで遅くなる問題（car, channelShuffle）が 26.11 で起きるか（ユーザーの指示で中断）。
 - **直前に終えた作業（2026-11-27）**: eigenvalue-acc が `-O2` 以上で止まる問題を直した（`4422219d7`）。nvc++ 26.3 が、`recalculateEigenIntervals()` の先頭の `while(currentIndex >= numEigenIntervals[index])` のループを、`-O2` 以上で終わらないループにコンパイルしていた。個数をいったんローカル変数に読む書き方にして回避した（動作は元と同じ）。
   - 調べ方: ファイルごとに `-O1` と `-O3` を組み合わせると、`main.cpp`（カーネルを含む）の最適化で止まる。OpenACC なしの逐次のビルドは `-O3` でも PASS。各繰り返しの個数を表示すると、`-O3` でも `-O1` と同じ値なのに、2回目の `recalculateEigenIntervals` の中で止まる。`-Kieee`, `nofma`, `-Mnoinline`, `-Mnofprelaxed` では直らず、ループを書き換えるとどの書き方でも直る。`-acc=multicore` でも `-mp=gpu` と一緒だと止まる。
   - 直した後: `-O3` で PASS（`-mp=gpu` あり・なし、`-acc=multicore`）。既定の実行（`10000 10000`）は20秒で、omp 版と同じ（カーネル 31.2µs、omp 30.0µs）。
@@ -349,3 +353,26 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - 関連ブランチ: `AMB-work`（`src3/` に `-acc_gv` 版がある。上の比較で、取り込むものは black-scholes と clenergy だけと判断済み）。
 - 3章の確認には、scratchpad に書いた一時的なスクリプトを使った（ベンチマークごとに clean、build、run を行い、`log.*` を集めるもの）。リポジトリには入っていない。
 - 4章の分類は、Mac 上のスクリプトで出したもの（コメントを除き、`unifdef -k -D_OPENACC -U_OPENMP` で使われない分岐を取り除き、Makefile.NVD がビルドするソースとそこから `#include` されるファイルだけを対象にした）。スクリプトはリポジトリに入っていない。必要なら作り直す。
+
+## 7. NVIDIA への報告事項（nvc++ の不具合）
+
+ユーザーの指示で記録する（2026-11-30）。どちらも nvc++ 26.3 と 26.11（aarch64, GB200, `-gpu=cc100`）で起きることを確認した。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
+
+### 7.1 `std::atomic_ref` の `compare_exchange_strong` の戻り値を使わないと、OpenACC の計算領域でエラーになる
+
+- **症状**: OpenACC の計算領域の中で `std::atomic_ref<uint32_t>(x).compare_exchange_strong(expected, desired);` と書き、戻り値を使わないと、`NVC++-S-1061-Procedures called in a compute region must have acc routine information - std::atomic_ref<unsigned int>::atomic_ref(unsigned int&)` になる。戻り値を変数に入れる（`bool ok = ...`）と、ビルドでき、正しく動く。
+- **条件**: `-std=c++20`。`-acc=gpu` だけでも `-mp=gpu` ありでも同じ。カーネルが `main` の中にあっても、別の関数にあっても同じ。
+- **期待する動作**: 戻り値を使うかどうかに関係なく、ビルドできること。
+- **回避策**: 戻り値を使う（linearprobing-acc `d0872d728`）。
+- **関連**: OpenACC には `atomic compare` がない。`__atomic_compare_exchange_n` は、計算領域の中で使うとループが逐次実行になり（"Loop without integer trip count will be executed in sequential mode"）、結果も誤る（26.3 で確認）。
+- **再現の手がかり**: `#pragma acc parallel loop gang vector copy(tab[0:S])` の中で `uint32_t prev = 0xffffffffu; std::atomic_ref<uint32_t>(tab[slot]).compare_exchange_strong(prev, key);` とするだけで起きる（scratchpad で確認した例: `t6.cpp` 相当）。
+
+### 7.2 OpenMP を有効にしないと、関数の引数のポインタを使うカーネルの変換に失敗する（"Could not find allocated-variable index"）
+
+- **症状**: 関数の引数で受け取ったポインタを、データ句なしで計算領域の中で使う（データは呼び出し元の `acc data` が確保している）と、`-acc=gpu` だけのビルドで `NVC++-S-0155-Compiler failed to translate accelerator region (see -Minfo messages): Could not find allocated-variable index for symbol - <ポインタ名>` になる。同じコードを `-mp=gpu` も付けてビルドすると通り、`-Minfo` では `Generating implicit copyin(p[:]) [if not already present]` になる。
+- **条件**: `-acc=gpu` だけ（OpenMP なし）。`-std` や `-Minfo` の有無には関係しない。全322件のビルドで、31件のベンチマークがこれで失敗した（4章「全件ビルドの結果」）。
+- **期待する動作**: OpenMP の有無に関係なく、長さの分からないポインタについて暗黙のデータ転送（"if not already present"）が作られ、ビルドできること。
+- **回避策**: カーネルに `default(present)` を付ける（31件。例: flip-acc `cfd1f6052`）。ただし、カーネルがデータ領域にないグローバル配列を使う場合は、その配列を `copyin(...)` で明示する必要がある（adamw, grrt）。
+- **再現の手がかり**: flip-acc の `default(present)` を付ける前の `main.cpp`（`cfd1f6052^`）を `nvc++ -acc=gpu -gpu=cc100 -O3 -I../flip-cuda -c main.cpp` でコンパイルすると、`in_tensor` で起きる。
+- **関連して見つかったこと**: OpenMP なしのビルドでは、コード生成そのものが変わり、大幅に遅くなる場合がある（car が200倍、channelShuffle はカーネルの中のループが `memcpy` に置き換えられて終わらない。26.3 で確認。4章の `default(present)` の節）。
+
