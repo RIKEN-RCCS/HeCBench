@@ -7,19 +7,12 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-30）**: Makefile を upstream の形にそろえる（ユーザーが決定）。`Makefile.NVD` を `Makefile.nvc` に名前を変え、実行コマンドを `src/include/<name>-NVIDIA` から run ターゲットに直接書く。`src/include/*-NVIDIA` は削除する。icpx 向けの使えない `Makefile` は削除する。nvc++ 26.3、GPU 2台。
-  - **決定（ユーザー）**: run ターゲットの引数は **upstream の omp 版 `Makefile.nvc` の run ターゲットに合わせる**（今の `include/*-NVIDIA` の COMMAND とは 245件中120件で違う。多くは src2 の時代に測定用に大きくした問題の大きさや回数）。プログラム名やデータのパスが acc 版で違うものだけ直す。
-  - **まだファイルは変えていない**（コミットされていない変更なし）。調べたこと:
-    - Makefile.NVD の `include ../include/...` 以降は、238件が同じ形（`run: $(program)` と `run_mem`）。違うのは7件: clink-acc testSNAP-acc（`run: all`）、b+tree（`run: b+tree.out`、omp は `main`）、bonds（`run:$(program)`）、face（`run: build`、acc のプログラム名は `vj-cpu vj-gpu`、omp は `main-cpu main`）、myocyte（include の後で COMMAND を上書き、`myocyte.out`、omp は `main -time 100`。後ろに clean もある）、streamcluster（omp は `$(EXE)`、acc は `$(program)`、後ろに clean）。
-    - `run_mem` は `../scripts/m.sh` を呼ぶが、upstream にない → 削除する。`LAUNCHER = bash -c` は `"$(COMMAND)"` のためなので、upstream と同じ `LAUNCHER  ?=` に戻す。
-    - swish は upstream に omp 版の Makefile がない（cuda/sycl の run を見て決める）。
-    - VERIFY=yes のときの `-fopenacc` は nvc++ の指定として誤り（別の課題として要確認）。
-  - **進み具合（2026-11-30、2回目のセッション）**: 245件の `Makefile.nvc` を作った（**コミットしていない**。scratchpad の `mk/conv.py` で生成。消えていたら上の手順で作り直す）。実行ファイルの名前は upstream に合わせた: b+tree（`b+tree.out`→`main`）、kmeans（`kmeans`→`main`）、lsqt（`lsqt_gpu`→`main`）、myocyte（`myocyte.out`→`main`）、streamcluster（`streamcluster`→`main`）、face（`vj-cpu vj-gpu`→`main-cpu main`）。upstream の `autohecbench.py` は実行ファイルを `main` と決めているため。swish は upstream にどの版もない（`8d0c5aac4` で RIKEN が足した acc 版だけのベンチマーク）ので、引数は今の `500000000 1` のまま。lsqt-acc/Makefile.cpu（g++）と secp256k1-acc/Makefile.clang（omp 版のコピー）も削除する。いま全245件を `make -f Makefile.nvc SM=cc100 run` で実行している（GPU 2台、結果は scratchpad の `mk/res/`）。
-  - **全245件の結果（Makefile.nvc、upstream の引数、nvc++ 26.3）**: ビルドは245件とも通った。
-    - 実行コマンドの問題（直す）: データのパス（gd, affine, easyWave, mt。omp 版は自分のディレクトリのデータを読むが、acc 版にはないので、元の COMMAND と同じ場所を指す）、diamond（`../diamond-sycl/long.fastq.gz` がない）、引数の形が upstream の omp 版と違う（attention, mixbench, softmax, thomas。acc 版は古い版からの移植）、mcmd（omp の run が `../../mcmd-omp/main` を呼ぶ）、kmeans（リンクの `-o kmeans` を `-o $@` に直した。要再実行）。
-    - **omp 版も同じく FAIL するもの（upstream の問題。acc 版は omp と同じ）**: atomicIntrinsics, background-subtract, crc64, keogh, matern, s8n。adamw は omp 版が error 719 で異常終了（acc 版は FAIL）。8章への追加を検討。
-    - **acc 版だけの問題**: minisweep は `--niterations 2` で FAIL（omp は PASS）。今までのコマンドは `--niterations 1` だけだった。要調査。
-  - **次の手順**: (1) スクリプトで、各 `-acc/Makefile.NVD` の include 以降を omp 版の run ターゲットに置き換えて `Makefile.nvc` を作る（上の7件と swish は手で確認）、(2) `Makefile.NVD`・icpx の `Makefile`・`src/include/*-NVIDIA`（PR で足したもの）を削除、(3) 全245件を `make -f Makefile.nvc SM=cc100 run` でビルド・実行して確認（データの展開が必要なもの、パスの違いに注意）、(4) ベンチマークのまとまりごとにコミット。
+- **現在の作業（2026-11-30）**: Makefile を upstream の形にそろえた（ユーザーが決定）。nvc++ 26.3、GPU 2台。
+  - **済**: `df2b0b529`（attention, softmax の main() の dummy 引数をやめ、upstream の引数に戻した）、`9b1d22d64`（245件を `Makefile.nvc` だけにした。Makefile.NVD を名前を変えて run を omp 版の Makefile.nvc に合わせ、icpx の Makefile、Makefile.cpu/clang、`src/include/*-NVIDIA` 491件を削除。実行ファイルの名前を upstream に合わせた6件、データのパスを直した gd/affine/easyWave/mcmd、cuda 版の引数にした mixbench/thomas、引数を変えない swish の詳細はコミットのメッセージ）。245件ともビルドと run が通る。`src/include` には upstream の2ファイルだけが残り、`SDKBitMap.h` の `_OPENACC` の1行の変更だけが差分。
+  - **upstream の引数で FAIL するもの（omp 版も同じ。acc 版の問題ではない）**: atomicIntrinsics, background-subtract, crc64, keogh, matern, s8n（omp も FAIL）、adamw（omp は error 719 で異常終了、acc は FAIL）。8章に加える候補。mixbench と thomas は upstream の omp の run の引数が足りない（8章の候補）。
+  - **次**: minisweep-acc が `--niterations 2` で FAIL する（omp は PASS）のを調べる。
+  - **後で決めること**: acc のディレクトリに、upstream にない実行結果のファイルが追跡されている（affine-acc/result.raw, laplace-acc/temperature.dat, sheath-acc/result.dat, easyWave-acc/error.msg。実行すると上書きされる）。データのアーカイブも、omp 版は `.dvc` なのに acc 版は本体を追跡している（clink-acc/data.tar.gz, mt-acc/data.tar.gz, testSNAP-acc/refdata.tar.gz）。VERIFY=yes の `-fopenacc` も未確認。
+  - 確認に使ったデータ: `diamond-sycl/long.fastq.gz`（data.tar.bz から）、`mt-acc/data/`（data.tar.gz から）を展開した（追跡されていない）。
 - **直前に終えた作業（2026-11-30）**: multimaterial の実行コマンドを upstream に合わせた（`bdff80815`）。5章を整理した（`3a656bd65`）。
 - **その前（2026-11-30）**: miniFE-acc（ソースがなかった）を、ユーザーの決定で PR から外した（`15ed8b540`）。**残る `-acc` は245件**。
 - **その前（2026-11-30）**: blas-gemm-acc を、ユーザーの決定で PR から外した（`aa8875353`）。残りは246件になった。
