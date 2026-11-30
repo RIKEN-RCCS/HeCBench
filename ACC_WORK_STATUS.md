@@ -59,7 +59,7 @@
   1. （完了）残した deredundancy, openmp, winograd の名残の確認
   2. （完了）`prepare_data.sh` の29件
   3. もともとの不具合: boxfilter の CPU（multicore）の `-O1` での失敗（既定のビルドは直した）、kalman（upstream の判定。8.1 に記録）。myocyte は直した。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
-  4. gang だけのループの候補33件の性能（blas-gemm は PR から外した）
+  4. （調べ終えた）gang だけのループ: 直す必要のあるものはなかった（4章の記録）
 - **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全245件のビルドと実行に加えて、26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
 - **確認の手順**（scratchpad は日をまたぐと消える）:
   - **セッションの最初に GPU の数を確かめる**（`nvidia-smi --query-gpu=index,name,compute_cap --format=csv`）。数はセッションごとに変わる（4基、1基、2基を経験）。存在しない GPU を `CUDA_VISIBLE_DEVICES` で指定すると、GPU なしで動いて結果が誤る。
@@ -246,6 +246,7 @@ cat log.std log.err log.time          # 実行コマンドは src/include/<name>
   - heartwall: omp 版にある `kernel/` と `util/` がない
   - extend2: 依存先の `filelist.txt` がない
 - **組み込みルールへの切り替わり**: `-acc` なしでコンパイルされた GPU のコードは、ない（lci は直した。b+tree の timer.c はホスト側のコード）。
+- **（調べ終えた 2026-11-30）gang だけのループ**: 今のコードで `-Minfo` が gang だけと報告するループは18件・29か所。そのうち27か所は内側に vector のループがある普通の形（gang ごとに複数のスレッドが働く）。残る2か所は upstream が意図して1スレッドにしているもの: dslash の後ろ向きリンクの作成（`vector_length(1)`、"workgroup size 1"、測定の対象外）、secp256k1（反復1回のループ。omp 版は `num_teams(1) thread_limit(1)`）。**直す必要のあるものはなかった**。以下は当時の記録。
 - **gang だけのループの候補**: ソースで gang/vector/worker/seq のどれも指定していない `acc parallel loop` が、202件・493か所ある。そのうち、`-Minfo` で `loop gang /* blockIdx.x */`（gang だけ）と報告されたものが33件:
   - accuracy adamw adjacent aidw amgmk attention bonds bspline-vgh channelSum chi2 dslash face fhd gd haccmk kmeans layout libor lsqt mcmd mdh meanshift multimaterial murmurhash3 nbody page-rank rfs s8n secp256k1 simpleSpmv snake softmax xsbench
   - 同じ領域で、共有メモリに配列が置かれている強い候補は5件。adamw と chi2 は PASS、libor は期待値どおり。meanshift と snake は入力データがなく、確認できなかった。
