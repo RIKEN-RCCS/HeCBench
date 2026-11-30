@@ -533,6 +533,12 @@ embedded_fehlberg_7_8(
     error[i] = fabs(err_factor * (finavalu_temp[0][i] + finavalu_temp[10][i] - finavalu_temp[11][i] - finavalu_temp[12][i]));
   }
 
+  // The stages above build each stage's input in initvalu, which is the
+  // caller's y[k-1]; restore it. Otherwise the saved time step and any
+  // retry in solver() start from the last stage's values (myocyte-cuda
+  // builds the stage inputs in initvalu_temp instead).
+  memcpy(initvalu, initvalu_temp, sizeof(fp)*EQUATIONS);
+
   //    DEALLOCATION
 
   free(initvalu_temp);
