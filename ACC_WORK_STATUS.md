@@ -10,7 +10,7 @@
 - **現在の作業（2026-11-30）**: Makefile を upstream の形にそろえた（ユーザーが決定）。nvc++ 26.3、GPU 2台。
   - **済**: `df2b0b529`（attention, softmax の main() の dummy 引数をやめ、upstream の引数に戻した）、`9b1d22d64`（245件を `Makefile.nvc` だけにした。Makefile.NVD を名前を変えて run を omp 版の Makefile.nvc に合わせ、icpx の Makefile、Makefile.cpu/clang、`src/include/*-NVIDIA` 491件を削除。実行ファイルの名前を upstream に合わせた6件、データのパスを直した gd/affine/easyWave/mcmd、cuda 版の引数にした mixbench/thomas、引数を変えない swish の詳細はコミットのメッセージ）。245件ともビルドと run が通る。`src/include` には upstream の2ファイルだけが残り、`SDKBitMap.h` の `_OPENACC` の1行の変更だけが差分。
   - **upstream の引数で FAIL するもの（omp 版も同じ。acc 版の問題ではない）**: atomicIntrinsics, background-subtract, crc64, keogh, matern, s8n（omp も FAIL）、adamw（omp は error 719 で異常終了、acc は FAIL）。8章に加える候補。mixbench と thomas は upstream の omp の run の引数が足りない（8章の候補）。
-  - **次**: minisweep-acc が `--niterations 2` で FAIL する（omp は PASS）のを調べる。
+  - **minisweep-acc（直した `1cfecc12f`）**: 反復ごとに `vi` と `vo` のホストのポインタを入れ替えるが、データ句のないカーネルが、1回目のデバイスのアドレスを使い続けていた（2回目は入力に出力を上書き）。`present(vi[0:v_size], vo[0:v_size])` を加えて直した。26.11 でも同じ（`-mp=gpu` の有無によらない）。**NVIDIA への報告の候補**（データ句に書いたポインタ変数を領域の中で入れ替える書き方が、OpenACC の仕様で許されるかを確かめてから、7章に加えるかを決める）。
   - **後で決めること**: acc のディレクトリに、upstream にない実行結果のファイルが追跡されている（affine-acc/result.raw, laplace-acc/temperature.dat, sheath-acc/result.dat, easyWave-acc/error.msg。実行すると上書きされる）。データのアーカイブも、omp 版は `.dvc` なのに acc 版は本体を追跡している（clink-acc/data.tar.gz, mt-acc/data.tar.gz, testSNAP-acc/refdata.tar.gz）。VERIFY=yes の `-fopenacc` も未確認。
   - 確認に使ったデータ: `diamond-sycl/long.fastq.gz`（data.tar.bz から）、`mt-acc/data/`（data.tar.gz から）を展開した（追跡されていない）。
 - **直前に終えた作業（2026-11-30）**: multimaterial の実行コマンドを upstream に合わせた（`bdff80815`）。5章を整理した（`3a656bd65`）。
