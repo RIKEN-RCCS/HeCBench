@@ -49,7 +49,7 @@ endif
 # Targets to Build
 #===============================================================================
 
-$(program): $(obj) Makefile
+$(program): $(obj) Makefile.nvc
 	$(CC) $(CFLAGS) $(obj) -o $@ $(LDFLAGS)
 
 utils.o: utils.cpp utils.h  

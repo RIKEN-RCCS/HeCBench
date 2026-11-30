@@ -49,7 +49,7 @@ endif
 # Targets to Build
 #===============================================================================
 
-$(program): KeccakTreeCPU.o KeccakTreeGPU.o Test.o main.o KeccakF.o Makefile
+$(program): KeccakTreeCPU.o KeccakTreeGPU.o Test.o main.o KeccakF.o Makefile.nvc
 	$(CC) $(CFLAGS) $(obj) -o $@ $(LDFLAGS)
 
 KeccakTreeCPU.o: KeccakTreeCPU.cpp KeccakTreeCPU.h KeccakF.h KeccakTypes.h KeccakTree.h

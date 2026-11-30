@@ -50,10 +50,10 @@ endif
 # Targets to Build
 #===============================================================================
 
-$(program): $(obj) Makefile
+$(program): $(obj) Makefile.nvc
 	$(CC) $(CFLAGS) $(obj) -o $@ $(LDFLAGS)
 
-%.o: %.cpp Makefile
+%.o: %.cpp Makefile.nvc
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:

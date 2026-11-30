@@ -52,10 +52,10 @@ endif
 $(program): $(obj)
 	$(CC) $(CFLAGS) $(obj) -o $@ $(LDFLAGS)
 
-wc.o: wc.cpp Makefile
+wc.o: wc.cpp Makefile.nvc
 	$(CC) $(CFLAGS) -c $< -o $@
 
-main.o: ../wordcount-sycl/main.cpp Makefile
+main.o: ../wordcount-sycl/main.cpp Makefile.nvc
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
