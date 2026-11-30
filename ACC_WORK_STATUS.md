@@ -445,3 +445,52 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - **提案**: 相対誤差（例えば `fabs(F_fc[i] - d_F_fc[i]) > 1e-6 * fabs(F_fc[i])` のような形）で判定する。または、値が膨らまない入力（`T` を 1.0 ばかりにしない）にする。
 - **関連**: kalman-omp は、系列数を 100000 にすると、何も出力せずに異常終了する（rc=134、`./main 100000 100 3 1`。既定の `2500000 100 3 1` では動く）。原因は調べていない。
 - acc 版での扱い: 判定は共有ファイルにあるので変えていない（acc 版は FAIL と表示するが、計算は正しい）。
+
+### 8.2 myocyte-omp, eigenvalue-omp, lci-omp: Makefile.nvc の誤り
+
+- **myocyte-omp/Makefile.nvc**: リンクのルール（`./main:`）の行の続け方（`\`）が誤っていて、`make -f Makefile.nvc` が `No rule to make target 'nvc++', needed by 'main'` で失敗する。比較のときは手でビルドした。
+- **eigenvalue-omp/Makefile.nvc**: 存在しない `main2.o` を要求して、`No rule to make target 'main2.o', needed by 'main'` で失敗する。比較のときは `nvc++ -O3 -mp=gpu main.cpp reference.cpp` で手でビルドした。
+- **lci-omp/Makefile.nvc**: パターンルール `%.o: %.cpp kernels.h tables.h` の依存先 `tables.h` が存在しない（`main.cpp` が include しているのは `../lci-cuda/tables.h`）。そのため make はこのルールを使わず、組み込みルールで **`-mp=gpu` などのフラグなしにコンパイルする**（GPU を使わず CPU で実行される）。lci-acc にも同じ誤りがあり、直した（`../lci-cuda/tables.h` を依存先にした）。
+
+### 8.3 CMake: `UNZIPFILE` がなく、データが展開されないベンチマーク
+
+DVC で管理されているのに、どの CMakeLists.txt にも `UNZIPFILE` がなく、CMake の設定のときに展開されないアーカイブ:
+- `src/columnarSolver-cuda/data.tar.gz`
+- `src/deredundancy-sycl/testData.tar.gz`
+- `src/henry-cuda/data.tar.gz`
+- `src/snake-cuda/Datasets.tar.gz`
+- `src/tonemapping-sycl/input.tar.gz`
+
+ほかに、multimaterial は実行するディレクトリの `volfrac.dat`（`src/multimaterial-cuda/volfrac.dat.tgz`）を読むが、これも展開されない。
+
+また、README.md の DVC の節は `dvc pull` までで、取得したアーカイブを展開する必要があること（CMake の設定のときに自動で展開されること、Makefile でビルドするときは手で展開する必要があること）が書かれていない。
+
+### 8.4 boxfilter-omp: nvc++ で FAIL する
+
+- **症状**: boxfilter-omp を nvc++（`Makefile.nvc`, `-mp=gpu`）でビルドすると、全画素が検証で食い違う（最初の食い違いは `10240 00050230 001f0d30`。下位バイトの R の成分だけ一致）。boxfilter-cuda は PASS。
+- **原因の候補**: ①`float4` の `__attribute__((__aligned__(16)))` に関する nvc++ の不具合（acc 版で見つけた。7.5）。②行の方向のカーネルが `#pragma omp target teams num_teams(numTeams) thread_limit(blockSize)` の中で `omp_get_thread_num()` を画素の位置として使い、ちょうど `blockSize`（= 90）個のスレッドで実行されることをあてにしている（OpenMP の実装は、`thread_limit` より少ないスレッドで実行してよい）。acc 版で 16バイトの指定を外すと PASS したが、omp 版は外しても FAIL するので、②も重なっていると見られる。
+- **提案**: ②は、チームの中のスレッドの数に依存しないように、`for (lid = omp_get_thread_num(); lid < blockSize; lid += omp_get_num_threads())` のような形にする。
+
+### 8.5 pnpoly-omp: チェックサムがホストでの計算と合わない
+
+- **症状**: pnpoly-omp は PASS（基準のカーネル `pnpoly_base` と最適化版の結果が一致）と表示するが、チェックサムは 1297432 で、ホストで独立に計算した結果（3938029）と合わない（nvc++ 26.3, `-mp=gpu -O3`）。基準と最適化版が、同じように誤っている可能性がある。
+- **関連**: acc 版では、`pnpoly_base` の `c = !c` が `-O2` 以上で誤ってコンパイルされる nvc++ の不具合を見つけた（7.4）。omp 版にも同じことが起きているのかは確かめていない。検証が「基準のカーネルと最適化版のカーネルの一致」だけなので、どちらも GPU で誤ると見逃される。
+- **提案**: ホストで計算した結果とも比べる。
+
+### 8.6 kmeans: `rms_err()` の並列ループに reduction の指定がなく、結果が実行ごとに変わる
+
+- **症状**: `rmse.c` の `rms_err()` の `#pragma omp parallel for` のループで、共有の `sum_euclid` に足し込んでいるのに `reduction(+:sum_euclid)` がない。そのため、ホストのスレッドが複数あると結果が実行ごとに変わる（"Best number of clusters" が 9, 8, 11 などと変わる。kmeans-omp も 13）。`OMP_NUM_THREADS=1` なら 15 で一定。
+- **提案**: `reduction(+:sum_euclid)` を付ける（kmeans-cuda, kmeans-omp とも同じ書き方）。acc 版は upstream と同じ書き方に戻してあるので、同じ問題がある。
+
+### 8.7 extend2: omp 版も acc 版も "Error:" の不一致を大量に表示する
+
+- **症状**: extend2-omp も extend2-acc も、`check()` の不一致として "Error: ..." を10704行表示する（acc 版の出力は omp 版と完全に一致する）。どちらが正しいのか（参照の値が古いのか、計算が誤っているのか）は調べていない。
+
+### 8.8 mis: 時間の表示が実際の回数と合っていない
+
+- **症状**: `computeMIS()` のループは `for (int n = 0; n < 100; n++)` と100回に固定されているのに、時間を引数の `repeat`（既定の実行コマンドでは 100000）で割っているため、`compute time: 0.000000 s` と表示され、スループットも過大になる。mis-omp も同じ（mis-cuda は `n < repeat` で正しい）。acc 版は omp 版に合わせた状態。
+- **提案**: ループを `n < repeat` にする（cuda 版と同じ）。
+
+### 8.9 myocyte: omp 版の出力の初期値が入力と合っていない
+
+- **症状**: myocyte-omp の `output.txt` の時刻0の値（`y[0][0][0]=1.13e30` など）が、入力 `data/myocyte/y.txt` の先頭（1.37e-3）と合っていない。acc 版は、出力の約92万行のうち87万行が `nan` になる（acc 版の問題として別に調べる予定）。upstream の実装の正しさも確かめたほうがよい。
