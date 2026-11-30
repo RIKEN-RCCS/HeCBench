@@ -205,7 +205,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 1\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -217,7 +216,6 @@ embedded_fehlberg_7_8(
       timecopykernel,
       timecopyout);
 
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[0], finavalu, sizeof(fp)*EQUATIONS);
   //===================================================================================================
   //    2
@@ -231,7 +229,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 2\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -243,7 +240,6 @@ embedded_fehlberg_7_8(
       timecopykernel,
       timecopyout);
 
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[1], finavalu, sizeof(fp)*EQUATIONS);
   //===================================================================================================
   //    3
@@ -258,7 +254,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 3\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -270,7 +265,6 @@ embedded_fehlberg_7_8(
       timecopykernel,
       timecopyout);
 
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[2], finavalu, sizeof(fp)*EQUATIONS);
   //===================================================================================================
   //    4
@@ -285,7 +279,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 4\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -297,7 +290,6 @@ embedded_fehlberg_7_8(
       timecopykernel,
       timecopyout);
 
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[3], finavalu, sizeof(fp)*EQUATIONS);
   //===================================================================================================
   //    5
@@ -312,7 +304,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 5\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -324,7 +315,6 @@ embedded_fehlberg_7_8(
       timecopykernel,
       timecopyout);
 
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[4], finavalu, sizeof(fp)*EQUATIONS);
   //===================================================================================================
   //    6
@@ -339,7 +329,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 6\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -350,7 +339,6 @@ embedded_fehlberg_7_8(
       timecopyin,
       timecopykernel,
       timecopyout);
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[5], finavalu, sizeof(fp)*EQUATIONS);
 
   //===================================================================================================
@@ -366,7 +354,6 @@ embedded_fehlberg_7_8(
     initvalu[i] = initvalu_temp[i] + h * ( b71*finavalu_temp[0][i] + b74*finavalu_temp[3][i] + b75*finavalu_temp[4][i] + b76*finavalu_temp[5][i]) ;
   }
 
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -377,7 +364,6 @@ embedded_fehlberg_7_8(
       timecopyin,
       timecopykernel,
       timecopyout);
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[6], finavalu, sizeof(fp)*EQUATIONS);
 
 
@@ -394,7 +380,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 8\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -405,7 +390,6 @@ embedded_fehlberg_7_8(
       timecopyin,
       timecopykernel,
       timecopyout);
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[7], finavalu, sizeof(fp)*EQUATIONS);
 
   //===================================================================================================
@@ -421,7 +405,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 9\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -432,7 +415,6 @@ embedded_fehlberg_7_8(
       timecopyin,
       timecopykernel,
       timecopyout);
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[8], finavalu, sizeof(fp)*EQUATIONS);
 
   //===================================================================================================
@@ -448,7 +430,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 10\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -459,7 +440,6 @@ embedded_fehlberg_7_8(
       timecopyin,
       timecopykernel,
       timecopyout);
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[9], finavalu, sizeof(fp)*EQUATIONS);
 
   //===================================================================================================
@@ -475,7 +455,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 11\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -486,7 +465,6 @@ embedded_fehlberg_7_8(
       timecopyin,
       timecopykernel,
       timecopyout);
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[10], finavalu, sizeof(fp)*EQUATIONS);
 
   //===================================================================================================
@@ -502,7 +480,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 12\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -513,7 +490,6 @@ embedded_fehlberg_7_8(
       timecopyin,
       timecopykernel,
       timecopyout);
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[11], finavalu, sizeof(fp)*EQUATIONS);
 
   //===================================================================================================
@@ -529,7 +505,6 @@ embedded_fehlberg_7_8(
 #ifdef DEBUG
   printf("master 13\n");
 #endif
-  #pragma acc update device(initvalu[0:EQUATIONS])
   master(  timeinst_temp,
       //initvalu_temp,
       initvalu,
@@ -541,7 +516,6 @@ embedded_fehlberg_7_8(
       timecopykernel,
       timecopyout);
 
-  #pragma acc update self(finavalu[0:EQUATIONS])
   memcpy(finavalu_temp[12], finavalu, sizeof(fp)*EQUATIONS);
 
 } // #pragma omp target map
