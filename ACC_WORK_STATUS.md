@@ -14,6 +14,7 @@
     - `run_mem` は `../scripts/m.sh` を呼ぶが、upstream にない → 削除する。`LAUNCHER = bash -c` は `"$(COMMAND)"` のためなので、upstream と同じ `LAUNCHER  ?=` に戻す。
     - swish は upstream に omp 版の Makefile がない（cuda/sycl の run を見て決める）。
     - VERIFY=yes のときの `-fopenacc` は nvc++ の指定として誤り（別の課題として要確認）。
+  - **進み具合（2026-11-30、2回目のセッション）**: 245件の `Makefile.nvc` を作った（**コミットしていない**。scratchpad の `mk/conv.py` で生成。消えていたら上の手順で作り直す）。実行ファイルの名前は upstream に合わせた: b+tree（`b+tree.out`→`main`）、kmeans（`kmeans`→`main`）、lsqt（`lsqt_gpu`→`main`）、myocyte（`myocyte.out`→`main`）、streamcluster（`streamcluster`→`main`）、face（`vj-cpu vj-gpu`→`main-cpu main`）。upstream の `autohecbench.py` は実行ファイルを `main` と決めているため。swish は upstream にどの版もない（`8d0c5aac4` で RIKEN が足した acc 版だけのベンチマーク）ので、引数は今の `500000000 1` のまま。lsqt-acc/Makefile.cpu（g++）と secp256k1-acc/Makefile.clang（omp 版のコピー）も削除する。いま全245件を `make -f Makefile.nvc SM=cc100 run` で実行している（GPU 2台、結果は scratchpad の `mk/res/`）。
   - **次の手順**: (1) スクリプトで、各 `-acc/Makefile.NVD` の include 以降を omp 版の run ターゲットに置き換えて `Makefile.nvc` を作る（上の7件と swish は手で確認）、(2) `Makefile.NVD`・icpx の `Makefile`・`src/include/*-NVIDIA`（PR で足したもの）を削除、(3) 全245件を `make -f Makefile.nvc SM=cc100 run` でビルド・実行して確認（データの展開が必要なもの、パスの違いに注意）、(4) ベンチマークのまとまりごとにコミット。
 - **直前に終えた作業（2026-11-30）**: multimaterial の実行コマンドを upstream に合わせた（`bdff80815`）。5章を整理した（`3a656bd65`）。
 - **その前（2026-11-30）**: miniFE-acc（ソースがなかった）を、ユーザーの決定で PR から外した（`15ed8b540`）。**残る `-acc` は245件**。
