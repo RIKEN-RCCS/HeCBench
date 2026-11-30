@@ -1,8 +1,8 @@
-# complex-omp/CMakeLists.txt
+# complex-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME complex
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

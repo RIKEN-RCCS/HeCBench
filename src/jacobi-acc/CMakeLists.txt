@@ -1,8 +1,8 @@
-# jacobi-omp/CMakeLists.txt
+# jacobi-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME jacobi
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES simulation math
 )

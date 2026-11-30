@@ -1,8 +1,8 @@
-# laplace-omp/CMakeLists.txt
+# laplace-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME laplace
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# sampling-omp/CMakeLists.txt
+# sampling-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME sampling
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

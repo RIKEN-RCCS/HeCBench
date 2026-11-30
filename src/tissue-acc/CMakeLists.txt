@@ -1,8 +1,8 @@
-# tissue-omp/CMakeLists.txt
+# tissue-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME tissue
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp reference.cpp
     CATEGORIES algorithms
 )

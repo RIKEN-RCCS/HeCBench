@@ -1,8 +1,8 @@
-# maxpool3d-omp/CMakeLists.txt
+# maxpool3d-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME maxpool3d
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

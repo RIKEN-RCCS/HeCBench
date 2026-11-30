@@ -1,8 +1,8 @@
-# sw4ck-omp/CMakeLists.txt
+# sw4ck-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME sw4ck
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp curvilinear4sg.cpp
     CATEGORIES algorithms
 )

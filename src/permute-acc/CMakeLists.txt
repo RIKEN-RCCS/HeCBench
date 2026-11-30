@@ -1,8 +1,8 @@
-# permute-omp/CMakeLists.txt
+# permute-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME permute
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

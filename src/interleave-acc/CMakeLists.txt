@@ -1,8 +1,8 @@
-# interleave-omp/CMakeLists.txt
+# interleave-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME interleave
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

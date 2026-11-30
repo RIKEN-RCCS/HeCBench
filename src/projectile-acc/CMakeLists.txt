@@ -1,8 +1,8 @@
-# projectile-omp/CMakeLists.txt
+# projectile-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME projectile
-    MODEL omp
+    MODEL acc
     SOURCES Projectile.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# norm2-omp/CMakeLists.txt
+# norm2-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME norm2
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

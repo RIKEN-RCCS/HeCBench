@@ -1,8 +1,8 @@
-# aobench-omp/CMakeLists.txt
+# aobench-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME aobench
-    MODEL omp
+    MODEL acc
     SOURCES ao.cpp
     ENABLE_FASTMATH true
     CATEGORIES algorithms

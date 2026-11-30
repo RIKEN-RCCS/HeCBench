@@ -1,8 +1,8 @@
-# surfel-omp/CMakeLists.txt
+# surfel-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME surfel
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# maxFlops-omp/CMakeLists.txt
+# maxFlops-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME maxFlops
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

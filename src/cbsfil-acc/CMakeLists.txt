@@ -1,8 +1,8 @@
-# cbsfil-omp/CMakeLists.txt
+# cbsfil-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME cbsfil
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

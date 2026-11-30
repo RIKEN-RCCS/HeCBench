@@ -1,8 +1,8 @@
-# iso2dfd-omp/CMakeLists.txt
+# iso2dfd-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME iso2dfd
-    MODEL omp
+    MODEL acc
     SOURCES iso2dfd.cpp
     CATEGORIES algorithms
 )

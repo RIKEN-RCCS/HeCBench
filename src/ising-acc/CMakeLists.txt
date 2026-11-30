@@ -1,8 +1,8 @@
-# ising-omp/CMakeLists.txt
+# ising-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME ising
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# chi2-omp/CMakeLists.txt
+# chi2-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME chi2
-    MODEL omp
+    MODEL acc
     SOURCES chi2.cpp
     CATEGORIES algorithms
 )

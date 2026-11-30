@@ -1,8 +1,8 @@
-# lif-omp/CMakeLists.txt
+# lif-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME lif
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# pnpoly-omp/CMakeLists.txt
+# pnpoly-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME pnpoly
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

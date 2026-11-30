@@ -1,8 +1,8 @@
-# aidw-omp/CMakeLists.txt
+# aidw-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME aidw
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     ENABLE_FASTMATH true
     CATEGORIES algorithms

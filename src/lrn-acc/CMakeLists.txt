@@ -1,8 +1,8 @@
-# lrn-omp/CMakeLists.txt
+# lrn-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME lrn
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

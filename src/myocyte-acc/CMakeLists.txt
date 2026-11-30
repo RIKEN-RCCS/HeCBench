@@ -1,12 +1,12 @@
-# myocyte-omp/CMakeLists.txt
+# myocyte-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME myocyte
-    MODEL omp
+    MODEL acc
     SOURCES main.c
 	    kernel/kernel_wrapper.c
 	    util/file/file.c
 	    util/num/num.c
     CATEGORIES algorithms
+    C_AS_CXX
 )
-set_source_files_properties(main.c kernel/kernel_wrapper.c util/file/file.c  util/num/num.c PROPERTIES LANGUAGE CXX)

@@ -1,9 +1,10 @@
-# minimap2-omp/CMakeLists.txt
+# minimap2-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME minimap2
-    MODEL omp
+    MODEL acc
     SOURCES
+        device/device_kernel_wrapper.cpp
         src/host_data_io.cpp
         src/host_kernel.cpp
         src/main.cpp

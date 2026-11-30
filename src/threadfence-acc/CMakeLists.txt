@@ -1,8 +1,8 @@
-# threadfence-omp/CMakeLists.txt
+# threadfence-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME threadfence
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# vanGenuchten-omp/CMakeLists.txt
+# vanGenuchten-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME vanGenuchten
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

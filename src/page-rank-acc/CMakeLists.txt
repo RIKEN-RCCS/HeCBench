@@ -1,8 +1,8 @@
-# page-rank-omp/CMakeLists.txt
+# page-rank-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME page-rank
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# gamma-correction-omp/CMakeLists.txt
+# gamma-correction-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME gamma-correction
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,10 +1,10 @@
-# diamond-omp/CMakeLists.txt
+# diamond-acc/CMakeLists.txt
 
 set(DMND_PATH "${CMAKE_CURRENT_LIST_DIR}/../diamond-sycl")
 
 add_hecbench_benchmark(
     NAME diamond
-    MODEL omp
+    MODEL acc
     SOURCES masking.cpp
        ${DMND_PATH}/src/blast/sm_blosum45.c 
        ${DMND_PATH}/src/blast/sm_blosum50.c 

@@ -1,8 +1,8 @@
-# fresnel-omp/CMakeLists.txt
+# fresnel-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME fresnel
-    MODEL omp
+    MODEL acc
     SOURCES cosine.cpp fresnel.cpp main.cpp sine.cpp xchebyshev.cpp
     CATEGORIES algorithms
 )

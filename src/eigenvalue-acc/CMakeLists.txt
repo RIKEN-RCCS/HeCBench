@@ -1,8 +1,8 @@
-# eigenvalue-omp/CMakeLists.txt
+# eigenvalue-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME eigenvalue
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp reference.cpp
     CATEGORIES algorithms
 )

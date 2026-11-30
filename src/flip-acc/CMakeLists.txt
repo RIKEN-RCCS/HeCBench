@@ -1,8 +1,8 @@
-# flip-omp/CMakeLists.txt
+# flip-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME flip
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# divergence-omp/CMakeLists.txt
+# divergence-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME divergence
-    MODEL omp
-    SOURCES divergence.cpp timer/timer.cpp
+    MODEL acc
+    SOURCES divergence.cpp
     CATEGORIES algorithms
 )

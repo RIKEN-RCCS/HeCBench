@@ -1,10 +1,10 @@
-# xsbench-omp/CMakeLists.txt
+# xsbench-acc/CMakeLists.txt
 
 set(INC_DIR "${CMAKE_CURRENT_LIST_DIR}/../xsbench-cuda")
 
 add_hecbench_benchmark(
     NAME xsbench
-    MODEL omp
+    MODEL acc
     SOURCES Simulation.cpp
             ${INC_DIR}/Main.cu
             ${INC_DIR}/io.cu

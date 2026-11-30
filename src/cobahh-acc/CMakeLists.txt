@@ -1,8 +1,8 @@
-# cobahh-omp/CMakeLists.txt
+# cobahh-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME cobahh
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

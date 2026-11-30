@@ -1,8 +1,8 @@
-# heat2d-omp/CMakeLists.txt
+# heat2d-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME heat2d
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

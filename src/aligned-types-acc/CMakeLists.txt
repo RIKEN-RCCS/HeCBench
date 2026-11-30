@@ -1,8 +1,8 @@
-# aligned-types-omp/CMakeLists.txt
+# aligned-types-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME aligned-types
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

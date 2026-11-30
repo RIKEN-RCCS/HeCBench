@@ -1,8 +1,8 @@
-# bilateral-omp/CMakeLists.txt
+# bilateral-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME bilateral
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

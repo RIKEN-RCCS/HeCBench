@@ -1,8 +1,8 @@
-# hausdorff-omp/CMakeLists.txt
+# hausdorff-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME hausdorff
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

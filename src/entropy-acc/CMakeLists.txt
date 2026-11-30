@@ -1,8 +1,8 @@
-# entropy-omp/CMakeLists.txt
+# entropy-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME entropy
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

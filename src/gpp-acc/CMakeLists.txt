@@ -1,8 +1,8 @@
-# gpp-omp/CMakeLists.txt
+# gpp-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME gpp
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

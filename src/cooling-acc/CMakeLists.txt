@@ -1,8 +1,8 @@
-# cooling-omp/CMakeLists.txt
+# cooling-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME cooling
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     ENABLE_FASTMATH true
     CATEGORIES algorithms

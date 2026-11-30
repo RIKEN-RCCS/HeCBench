@@ -1,8 +1,8 @@
-# black-scholes-omp/CMakeLists.txt
+# black-scholes-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME black-scholes
-    MODEL omp
+    MODEL acc
     SOURCES blackScholesAnalyticEngine.cpp
     CATEGORIES algorithms
 )

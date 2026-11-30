@@ -1,8 +1,8 @@
-# henry-omp/CMakeLists.txt
+# henry-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME henry
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     ENABLE_FASTMATH true
     CATEGORIES algorithms

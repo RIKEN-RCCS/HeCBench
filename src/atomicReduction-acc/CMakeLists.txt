@@ -1,8 +1,8 @@
-# atomicReduction-omp/CMakeLists.txt
+# atomicReduction-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME atomicReduction
-    MODEL omp
+    MODEL acc
     SOURCES reduction.cpp
     CATEGORIES algorithms
 )

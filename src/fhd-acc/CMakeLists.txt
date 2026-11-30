@@ -1,8 +1,8 @@
-# fhd-omp/CMakeLists.txt
+# fhd-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME fhd
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

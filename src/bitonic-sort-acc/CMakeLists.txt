@@ -1,8 +1,8 @@
-# bitonic-sort-omp/CMakeLists.txt
+# bitonic-sort-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME bitonic-sort
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# sph-omp/CMakeLists.txt
+# sph-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME sph
-    MODEL omp
+    MODEL acc
     SOURCES fileio.cpp fluid.cpp geometry.cpp
     CATEGORIES algorithms
 )

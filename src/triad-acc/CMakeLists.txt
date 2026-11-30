@@ -1,8 +1,8 @@
-# triad-omp/CMakeLists.txt
+# triad-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME triad
-    MODEL omp
+    MODEL acc
     SOURCES Option.cpp OptionParser.cpp Timer.cpp main.cpp triad.cpp
     CATEGORIES algorithms
 )

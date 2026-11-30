@@ -1,8 +1,8 @@
-# inversek2j-omp/CMakeLists.txt
+# inversek2j-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME inversek2j
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

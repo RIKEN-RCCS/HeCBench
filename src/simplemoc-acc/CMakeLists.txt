@@ -1,8 +1,8 @@
-# simplemoc-omp/CMakeLists.txt
+# simplemoc-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME simplemoc
-    MODEL omp
+    MODEL acc
     SOURCES init.cpp io.cpp main.cpp
     CATEGORIES algorithms
 )

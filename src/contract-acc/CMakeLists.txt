@@ -1,8 +1,8 @@
-# contract-omp/CMakeLists.txt
+# contract-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME contract
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

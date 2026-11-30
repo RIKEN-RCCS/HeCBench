@@ -1,8 +1,8 @@
-# dp-omp/CMakeLists.txt
+# dp-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME dp
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp shrUtils.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# convolution1D-omp/CMakeLists.txt
+# convolution1D-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME convolution1D
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

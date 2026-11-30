@@ -1,8 +1,8 @@
-# dense-embedding-omp/CMakeLists.txt
+# dense-embedding-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME dense-embedding
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

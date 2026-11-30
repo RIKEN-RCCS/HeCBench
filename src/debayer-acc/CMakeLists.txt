@@ -1,10 +1,10 @@
-# debayer-omp/CMakeLists.txt
+# debayer-acc/CMakeLists.txt
 
 set(INC_DIR "${CMAKE_CURRENT_LIST_DIR}/../debayer-sycl")
 
 add_hecbench_benchmark(
     NAME debayer
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
     INCLUDE_DIRS ${INC_DIR}

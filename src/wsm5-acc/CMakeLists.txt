@@ -1,8 +1,8 @@
-# wsm5-omp/CMakeLists.txt
+# wsm5-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME wsm5
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
     COMPILE_OPTIONS -DMKX=4

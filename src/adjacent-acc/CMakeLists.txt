@@ -1,8 +1,8 @@
-# adjacent-omp/CMakeLists.txt
+# adjacent-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME adjacent
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

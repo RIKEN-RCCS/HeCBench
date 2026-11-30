@@ -1,8 +1,8 @@
-# mcpr-omp/CMakeLists.txt
+# mcpr-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME mcpr
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

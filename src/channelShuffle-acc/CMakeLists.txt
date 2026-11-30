@@ -1,8 +1,8 @@
-# channelShuffle-omp/CMakeLists.txt
+# channelShuffle-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME channelShuffle
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

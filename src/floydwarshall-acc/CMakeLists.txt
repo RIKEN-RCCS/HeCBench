@@ -1,8 +1,8 @@
-# floydwarshall-omp/CMakeLists.txt
+# floydwarshall-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME floydwarshall
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES cryptography graph
 )

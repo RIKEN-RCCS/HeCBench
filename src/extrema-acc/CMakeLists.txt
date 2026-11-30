@@ -1,8 +1,8 @@
-# extrema-omp/CMakeLists.txt
+# extrema-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME extrema
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

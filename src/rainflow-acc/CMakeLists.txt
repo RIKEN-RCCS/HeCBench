@@ -1,8 +1,8 @@
-# rainflow-omp/CMakeLists.txt
+# rainflow-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME rainflow
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

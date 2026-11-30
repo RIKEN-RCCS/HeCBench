@@ -1,8 +1,8 @@
-# memcpy-omp/CMakeLists.txt
+# memcpy-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME memcpy
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# matern-omp/CMakeLists.txt
+# matern-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME matern
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

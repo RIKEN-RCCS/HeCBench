@@ -1,8 +1,8 @@
-# concat-omp/CMakeLists.txt
+# concat-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME concat
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

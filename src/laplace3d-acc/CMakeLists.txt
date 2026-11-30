@@ -1,8 +1,8 @@
-# laplace3d-omp/CMakeLists.txt
+# laplace3d-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME laplace3d
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

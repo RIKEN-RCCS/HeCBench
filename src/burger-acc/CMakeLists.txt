@@ -1,8 +1,8 @@
-# burger-omp/CMakeLists.txt
+# burger-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME burger
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

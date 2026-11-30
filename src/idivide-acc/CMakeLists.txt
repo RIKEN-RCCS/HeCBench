@@ -1,8 +1,8 @@
-# idivide-omp/CMakeLists.txt
+# idivide-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME idivide
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

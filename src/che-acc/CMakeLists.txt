@@ -1,8 +1,8 @@
-# che-omp/CMakeLists.txt
+# che-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME che
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

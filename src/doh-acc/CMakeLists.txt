@@ -1,8 +1,8 @@
-# doh-omp/CMakeLists.txt
+# doh-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME doh
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

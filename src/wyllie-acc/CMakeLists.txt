@@ -1,8 +1,8 @@
-# wyllie-omp/CMakeLists.txt
+# wyllie-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME wyllie
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

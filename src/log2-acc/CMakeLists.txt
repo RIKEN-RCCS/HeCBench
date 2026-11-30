@@ -1,8 +1,8 @@
-# log2-omp/CMakeLists.txt
+# log2-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME log2
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

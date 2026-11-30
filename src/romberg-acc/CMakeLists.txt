@@ -1,8 +1,8 @@
-# romberg-omp/CMakeLists.txt
+# romberg-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME romberg
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

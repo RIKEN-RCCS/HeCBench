@@ -1,8 +1,8 @@
-# car-omp/CMakeLists.txt
+# car-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME car
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# cross-omp/CMakeLists.txt
+# cross-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME cross
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

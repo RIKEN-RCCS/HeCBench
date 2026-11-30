@@ -1,8 +1,10 @@
-# su3-omp/CMakeLists.txt
+# su3-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME su3
-    MODEL omp
+    MODEL acc
     SOURCES su3_nn_bench.cpp
+    # as Makefile.nvc defines by default
+    COMPILE_OPTIONS -DMILC_COMPLEX
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# tensorT-omp/CMakeLists.txt
+# tensorT-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME tensorT
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# depixel-omp/CMakeLists.txt
+# depixel-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME depixel
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

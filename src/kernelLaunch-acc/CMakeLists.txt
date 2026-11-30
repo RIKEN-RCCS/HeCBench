@@ -1,8 +1,8 @@
-# kernelLaunch-omp/CMakeLists.txt
+# kernelLaunch-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME kernelLaunch
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

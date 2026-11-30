@@ -1,8 +1,8 @@
-# resize-omp/CMakeLists.txt
+# resize-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME resize
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# hwt1d-omp/CMakeLists.txt
+# hwt1d-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME hwt1d
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp reference.cpp
     CATEGORIES algorithms
 )

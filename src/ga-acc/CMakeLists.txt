@@ -1,8 +1,8 @@
-# ga-omp/CMakeLists.txt
+# ga-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME ga
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

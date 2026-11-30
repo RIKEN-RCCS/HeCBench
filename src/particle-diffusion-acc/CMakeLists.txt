@@ -1,8 +1,8 @@
-# particle-diffusion-omp/CMakeLists.txt
+# particle-diffusion-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME particle-diffusion
-    MODEL omp
+    MODEL acc
     SOURCES motionsim.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# chacha20-omp/CMakeLists.txt
+# chacha20-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME chacha20
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

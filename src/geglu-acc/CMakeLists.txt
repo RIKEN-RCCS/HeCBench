@@ -1,8 +1,8 @@
-# geglu-omp/CMakeLists.txt
+# geglu-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME geglu
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

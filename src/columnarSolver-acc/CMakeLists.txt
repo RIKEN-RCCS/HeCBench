@@ -1,8 +1,8 @@
-# columnarSolver-omp/CMakeLists.txt
+# columnarSolver-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME columnarSolver
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

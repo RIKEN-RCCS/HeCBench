@@ -1,8 +1,10 @@
-# md-omp/CMakeLists.txt
+# md-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME md
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
+    # as Makefile.nvc defines by default
+    COMPILE_OPTIONS -DSINGLE_PRECISION
     CATEGORIES algorithms
 )

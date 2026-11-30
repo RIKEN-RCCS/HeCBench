@@ -1,8 +1,8 @@
-# haversine-omp/CMakeLists.txt
+# haversine-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME haversine
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp distance.cpp
     ENABLE_FASTMATH true
     CATEGORIES algorithms

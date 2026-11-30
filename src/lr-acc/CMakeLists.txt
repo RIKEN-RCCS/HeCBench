@@ -1,8 +1,8 @@
-# lr-omp/CMakeLists.txt
+# lr-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME lr
-    MODEL omp
+    MODEL acc
     SOURCES linear_iter.cpp linear_par.cpp main.cpp
     CATEGORIES algorithms
 )

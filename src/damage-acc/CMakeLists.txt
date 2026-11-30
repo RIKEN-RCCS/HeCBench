@@ -1,8 +1,8 @@
-# damage-omp/CMakeLists.txt
+# damage-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME damage
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

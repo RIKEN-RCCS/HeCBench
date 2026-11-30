@@ -1,8 +1,8 @@
-# adamw-omp/CMakeLists.txt
+# adamw-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME adamw
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES ml
 )

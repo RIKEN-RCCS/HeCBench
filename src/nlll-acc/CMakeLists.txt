@@ -1,8 +1,8 @@
-# nlll-omp/CMakeLists.txt
+# nlll-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME nlll
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

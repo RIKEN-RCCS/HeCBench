@@ -1,8 +1,10 @@
-# cfd-omp/CMakeLists.txt
+# cfd-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME cfd
-    MODEL omp
+    MODEL acc
     SOURCES euler3d.cpp
+    # as Makefile.nvc defines by default
+    COMPILE_OPTIONS -DOUTPUT
     CATEGORIES algorithms
 )

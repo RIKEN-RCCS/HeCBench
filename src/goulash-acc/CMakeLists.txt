@@ -1,8 +1,8 @@
-# goulash-omp/CMakeLists.txt
+# goulash-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME goulash
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

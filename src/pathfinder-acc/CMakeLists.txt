@@ -1,8 +1,8 @@
-# pathfinder-omp/CMakeLists.txt
+# pathfinder-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME pathfinder
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

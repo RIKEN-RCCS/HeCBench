@@ -1,8 +1,8 @@
-# compute-score-omp/CMakeLists.txt
+# compute-score-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME compute-score
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp options.cpp
     CATEGORIES algorithms
 )

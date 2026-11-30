@@ -1,8 +1,8 @@
-# haccmk-omp/CMakeLists.txt
+# haccmk-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME haccmk
-    MODEL omp
+    MODEL acc
     SOURCES haccmk.cpp
     CATEGORIES algorithms
 )

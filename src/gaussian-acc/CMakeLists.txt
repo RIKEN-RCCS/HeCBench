@@ -1,8 +1,8 @@
-# gaussian-omp/CMakeLists.txt
+# gaussian-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME gaussian
-    MODEL omp
+    MODEL acc
     SOURCES gaussianElim.cpp utils.cpp
     CATEGORIES algorithms
 )

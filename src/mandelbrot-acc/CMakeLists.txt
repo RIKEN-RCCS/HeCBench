@@ -1,8 +1,8 @@
-# mandelbrot-omp/CMakeLists.txt
+# mandelbrot-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME mandelbrot
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

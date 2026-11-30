@@ -1,8 +1,8 @@
-# pointwise-omp/CMakeLists.txt
+# pointwise-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME pointwise
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

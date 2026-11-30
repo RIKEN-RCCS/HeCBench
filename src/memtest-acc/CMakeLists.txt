@@ -1,8 +1,8 @@
-# memtest-omp/CMakeLists.txt
+# memtest-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME memtest
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

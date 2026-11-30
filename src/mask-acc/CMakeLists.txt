@@ -1,8 +1,8 @@
-# mask-omp/CMakeLists.txt
+# mask-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME mask
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

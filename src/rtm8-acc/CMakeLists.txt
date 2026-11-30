@@ -1,8 +1,8 @@
-# rtm8-omp/CMakeLists.txt
+# rtm8-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME rtm8
-    MODEL omp
+    MODEL acc
     SOURCES rtm8.cpp
     CATEGORIES algorithms
 )

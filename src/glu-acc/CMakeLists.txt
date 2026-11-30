@@ -1,8 +1,8 @@
-# glu-omp/CMakeLists.txt
+# glu-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME glu
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

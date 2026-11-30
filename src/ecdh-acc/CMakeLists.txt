@@ -1,8 +1,8 @@
-# ecdh-omp/CMakeLists.txt
+# ecdh-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME ecdh
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

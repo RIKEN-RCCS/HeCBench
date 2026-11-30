@@ -1,8 +1,8 @@
-# snake-omp/CMakeLists.txt
+# snake-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME snake
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

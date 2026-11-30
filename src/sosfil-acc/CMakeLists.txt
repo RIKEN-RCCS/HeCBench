@@ -1,8 +1,8 @@
-# sosfil-omp/CMakeLists.txt
+# sosfil-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME sosfil
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

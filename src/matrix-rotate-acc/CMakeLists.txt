@@ -1,8 +1,8 @@
-# matrix-rotate-omp/CMakeLists.txt
+# matrix-rotate-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME matrix-rotate
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

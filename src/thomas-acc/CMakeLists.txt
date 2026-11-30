@@ -1,8 +1,8 @@
-# thomas-omp/CMakeLists.txt
+# thomas-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME thomas
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

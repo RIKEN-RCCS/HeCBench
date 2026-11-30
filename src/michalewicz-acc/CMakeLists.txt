@@ -1,8 +1,8 @@
-# michalewicz-omp/CMakeLists.txt
+# michalewicz-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME michalewicz
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

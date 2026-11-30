@@ -1,8 +1,10 @@
-# mallocFree-omp/CMakeLists.txt
+# mallocFree-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME mallocFree
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
+    # as Makefile.nvc defines by default
+    COMPILE_OPTIONS -DUM
     CATEGORIES algorithms
 )

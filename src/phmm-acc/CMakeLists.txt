@@ -1,8 +1,8 @@
-# phmm-omp/CMakeLists.txt
+# phmm-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME phmm
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

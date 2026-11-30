@@ -1,8 +1,8 @@
-# spm-omp/CMakeLists.txt
+# spm-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME spm
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# conversion-omp/CMakeLists.txt
+# conversion-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME conversion
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

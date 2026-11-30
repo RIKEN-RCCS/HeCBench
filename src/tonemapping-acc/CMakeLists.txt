@@ -1,8 +1,8 @@
-# tonemapping-omp/CMakeLists.txt
+# tonemapping-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME tonemapping
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

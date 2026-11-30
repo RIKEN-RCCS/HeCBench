@@ -1,8 +1,8 @@
-# bsearch-omp/CMakeLists.txt
+# bsearch-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME bsearch
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# atomicCost-omp/CMakeLists.txt
+# atomicCost-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME atomicCost
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

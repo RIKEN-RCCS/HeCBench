@@ -1,8 +1,8 @@
-# softmax-omp/CMakeLists.txt
+# softmax-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME softmax
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     ENABLE_FASTMATH true
     CATEGORIES ml math

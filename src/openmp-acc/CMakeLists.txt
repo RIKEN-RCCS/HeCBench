@@ -1,8 +1,8 @@
-# openmp-omp/CMakeLists.txt
+# openmp-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME openmp
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

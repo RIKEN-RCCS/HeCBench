@@ -1,8 +1,8 @@
-# accuracy-omp/CMakeLists.txt
+# accuracy-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME accuracy
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

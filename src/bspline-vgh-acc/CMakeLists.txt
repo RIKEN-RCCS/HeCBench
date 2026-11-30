@@ -1,8 +1,8 @@
-# bspline-vgh-omp/CMakeLists.txt
+# bspline-vgh-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME bspline-vgh
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

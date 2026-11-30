@@ -1,8 +1,8 @@
-# asmooth-omp/CMakeLists.txt
+# asmooth-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME asmooth
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     ENABLE_FASTMATH true
     CATEGORIES algorithms

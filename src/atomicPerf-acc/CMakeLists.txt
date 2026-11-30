@@ -1,8 +1,8 @@
-# atomicPerf-omp/CMakeLists.txt
+# atomicPerf-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME atomicPerf
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

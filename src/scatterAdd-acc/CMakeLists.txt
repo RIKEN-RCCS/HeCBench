@@ -1,8 +1,8 @@
-# scatterAdd-omp/CMakeLists.txt
+# scatterAdd-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME scatterAdd
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

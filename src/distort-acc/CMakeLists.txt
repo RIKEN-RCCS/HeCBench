@@ -1,8 +1,8 @@
-# distort-omp/CMakeLists.txt
+# distort-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME distort
-    MODEL omp
+    MODEL acc
     SOURCES distort.cpp main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# reverse-omp/CMakeLists.txt
+# reverse-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME reverse
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

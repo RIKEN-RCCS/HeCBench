@@ -1,8 +1,8 @@
-# mdh-omp/CMakeLists.txt
+# mdh-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME mdh
-    MODEL omp
+    MODEL acc
     SOURCES WKFUtils.cpp main.cpp
     CATEGORIES algorithms
 )

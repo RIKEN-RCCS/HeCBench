@@ -1,8 +1,8 @@
-# nn-omp/CMakeLists.txt
+# nn-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME nn
-    MODEL omp
+    MODEL acc
     SOURCES nearestNeighbor.cpp utils.cpp
     CATEGORIES algorithms
 )

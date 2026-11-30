@@ -1,8 +1,8 @@
-# ccsd-trpdrv-omp/CMakeLists.txt
+# ccsd-trpdrv-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME ccsd-trpdrv
-    MODEL omp
+    MODEL acc
     SOURCES ccsd_tengy.cpp ccsd_trpdrv.cpp main.cpp
     CATEGORIES algorithms
 )

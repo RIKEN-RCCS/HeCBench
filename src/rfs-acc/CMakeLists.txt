@@ -1,8 +1,8 @@
-# rfs-omp/CMakeLists.txt
+# rfs-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME rfs
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# epistasis-omp/CMakeLists.txt
+# epistasis-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME epistasis
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

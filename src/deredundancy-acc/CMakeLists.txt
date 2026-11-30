@@ -1,8 +1,10 @@
-# deredundancy-omp/CMakeLists.txt
+# deredundancy-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME deredundancy
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp utils.cpp
+    # as Makefile.nvc defines by default
+    COMPILE_OPTIONS -DACC_REDUCE
     CATEGORIES algorithms
 )

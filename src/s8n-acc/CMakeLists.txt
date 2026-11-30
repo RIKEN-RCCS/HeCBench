@@ -1,8 +1,8 @@
-# s8n-omp/CMakeLists.txt
+# s8n-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME s8n
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# rushlarsen-omp/CMakeLists.txt
+# rushlarsen-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME rushlarsen
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp reference.cpp utils.cpp
     CATEGORIES algorithms
 )

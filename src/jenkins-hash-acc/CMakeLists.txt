@@ -1,8 +1,8 @@
-# jenkins-hash-omp/CMakeLists.txt
+# jenkins-hash-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME jenkins-hash
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

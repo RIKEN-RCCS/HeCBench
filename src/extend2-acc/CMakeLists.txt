@@ -1,10 +1,10 @@
-# extend2-omp/CMakeLists.txt
+# extend2-acc/CMakeLists.txt
 
 set(INC_DIR "${CMAKE_CURRENT_LIST_DIR}/../extend2-sycl")
 
 add_hecbench_benchmark(
     NAME extend2
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp ${INC_DIR}/read_data.cpp
     CATEGORIES algorithms
     INCLUDE_DIRS ${INC_DIR}

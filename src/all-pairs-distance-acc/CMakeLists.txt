@@ -2,7 +2,7 @@
 
 add_hecbench_benchmark(
     NAME all-pairs-distance
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

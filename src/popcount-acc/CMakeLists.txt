@@ -1,8 +1,8 @@
-# popcount-omp/CMakeLists.txt
+# popcount-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME popcount
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

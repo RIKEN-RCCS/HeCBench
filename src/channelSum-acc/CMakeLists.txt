@@ -1,8 +1,8 @@
-# channelSum-omp/CMakeLists.txt
+# channelSum-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME channelSum
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

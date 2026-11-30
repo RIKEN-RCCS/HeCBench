@@ -1,8 +1,8 @@
-# bezier-surface-omp/CMakeLists.txt
+# bezier-surface-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME bezier-surface
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

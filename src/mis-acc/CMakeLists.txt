@@ -1,8 +1,8 @@
-# mis-omp/CMakeLists.txt
+# mis-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME mis
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# gabor-omp/CMakeLists.txt
+# gabor-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME gabor
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     ENABLE_FASTMATH true
     CATEGORIES algorithms

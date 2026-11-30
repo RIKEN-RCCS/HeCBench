@@ -1,8 +1,8 @@
-# minibude-omp/CMakeLists.txt
+# minibude-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME minibude
-    MODEL omp
+    MODEL acc
     SOURCES kernel.cpp main.cpp
     CATEGORIES algorithms
 )

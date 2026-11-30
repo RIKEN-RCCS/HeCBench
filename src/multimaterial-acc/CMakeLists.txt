@@ -1,8 +1,8 @@
-# multimaterial-omp/CMakeLists.txt
+# multimaterial-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME multimaterial
-    MODEL omp
+    MODEL acc
     SOURCES compact.cpp full_matrix.cpp multimat.cpp
     CATEGORIES algorithms
 )

@@ -1,8 +1,8 @@
-# background-subtract-omp/CMakeLists.txt
+# background-subtract-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME background-subtract
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

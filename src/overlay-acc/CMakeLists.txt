@@ -1,8 +1,8 @@
-# overlay-omp/CMakeLists.txt
+# overlay-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME overlay
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     CATEGORIES algorithms
 )

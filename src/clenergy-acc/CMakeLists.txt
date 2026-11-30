@@ -1,8 +1,8 @@
-# clenergy-omp/CMakeLists.txt
+# clenergy-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME clenergy
-    MODEL omp
+    MODEL acc
     SOURCES WKFUtils.cpp clenergy.cpp
     CATEGORIES algorithms
 )

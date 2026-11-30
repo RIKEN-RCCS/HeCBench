@@ -1,8 +1,8 @@
-# langevin-omp/CMakeLists.txt
+# langevin-acc/CMakeLists.txt
 
 add_hecbench_benchmark(
     NAME langevin
-    MODEL omp
+    MODEL acc
     SOURCES main.cpp
     ENABLE_FASTMATH true
     CATEGORIES algorithms
