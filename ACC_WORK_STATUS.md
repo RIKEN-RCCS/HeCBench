@@ -11,6 +11,7 @@
   - 16バイトの指定がある元のコード: GPU の `-O3`（`-mp=gpu` あり・なし）で FAIL、`-O1` で PASS。**16バイトの指定の件は 26.11 でも起きる**ので、今の修正は必要。
   - 指定を外した今のコード: GPU は `-O3`・`-O1` とも PASS（26.3 で FAIL していた `-acc=gpu -O1` も 26.11 では PASS）。
   - CPU の `-acc=multicore -O1` は、指定の有無に関係なく 26.11 でも FAIL（別の原因）。
+  - 16バイトの指定の件は、ユーザーの指示で7章「NVIDIA への報告事項」に 7.5 として加えた。
 - **直前に終えた作業（2026-11-30）**: boxfilter-acc が FAIL する問題を、ユーザーと決めた案1で直した（`4a4cb78e5`。`float4` の 16バイトの指定を外した。既定のビルドと `-acc=gpu -O3` で PASS）。`-O1` の失敗は残っていて、別に調べる（5章）。以下は調べた内容。
   - 症状: 全画素が食い違い、R の成分（下位バイト）だけ正しく、G・B が小さい。omp 版も同じ値で FAIL、cuda 版は PASS。基準の実装（`boxfilter-sycl/reference.cpp`）は3つとも共通。
   - 切り分け: デバイスの行の方向のカーネルの結果（`uiTmp`）は、ホストの計算と完全に一致する。食い違いは**列の方向のカーネル**で起きる。演算子（`operator+=` など）や `rgbaUintToFloat4` の書き方を変えても直らないが、**`float4` の型の定義から `__attribute__((__aligned__(16)))` を外すと直る**（既定のビルドで既定の引数を5回とも PASS。カーネル 222µs）。列の方向のカーネルをスカラーで書き直しても直る。16バイト境界の構造体を、nvc++ がカーネルの中で誤って扱っている疑い（未確認）。
@@ -364,7 +365,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 
 ## 7. NVIDIA への報告事項（nvc++ の不具合）
 
-ユーザーの指示で記録する（2026-11-30）。4件とも nvc++ 26.3 と 26.11（aarch64, GB200, `-gpu=cc100`）で起きることを確認した。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
+ユーザーの指示で記録する（2026-11-30）。5件とも nvc++ 26.3 と 26.11（aarch64, GB200, `-gpu=cc100`）で起きることを確認した。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
 
 ### 7.1 `std::atomic_ref` の `compare_exchange_strong` の戻り値を使わないと、OpenACC の計算領域でエラーになる
 
@@ -407,3 +408,20 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - **期待する動作**: `c ^= 1` と同じ結果になること（`c` は 0 か 1）。
 - **回避策**: `c ^= 1;` にする（pnpoly-acc `74cfca2e3`）。
 - **再現の手がかり**: 今の pnpoly-acc の `kernel.h` の `c ^= 1;` を `c = !c;` に戻し、`nvc++ -acc -mp=gpu -gpu=cc100 -O3 main.cpp` でビルドして `./main 2` を実行すると FAIL（26.11 で確認）。
+
+### 7.5 16バイト境界にそろえた構造体を使うと、OpenACC のカーネルの計算結果が誤る（誤ったコンパイル）
+
+- **症状**: boxfilter-acc の列の方向のカーネル（`BoxFilterGPU()` の後半、`#pragma acc parallel loop vector_length(64)`）で、次の型の局所変数を使って4成分の和を計算すると、`x` の成分だけが正しく、`y` と `z` の成分が誤った（小さい）値になる。全画素が検証で食い違う。
+  ```cpp
+  typedef struct __attribute__((__aligned__(16)))
+  {
+    float x; float y; float z; float w;
+  } float4;
+  ```
+  計算には `#pragma acc routine seq` を付けた `rgbaUintToFloat4()`, `operator+=`, `operator-=`, `operator*`, `rgbaFloat4ToUint()` を使っている（`-Minfo` では、これらの局所変数は "Local memory used for ..." になる）。
+- **条件**: GPU の `-O3`（`-mp=gpu` あり・なし）で起き、`-O1` では起きない（26.11 で確認）。`-acc=multicore -O3` では起きない。同じカーネルの前半（行の方向のカーネル）の結果は正しく、ホストの計算と一致する。
+- **効かなかったこと**（26.3 で確認）: 演算子から `acc routine seq` を外す、`operator+=` / `operator-=` を値で返す形にする、`rgbaUintToFloat4()` を中かっこの初期化や明示的な型変換で書く、`top_color * f4iRadius` を成分ごとに展開する、`firstprivate(fScale)` を明示する。
+- **期待する動作**: 16バイトの指定の有無で結果が変わらないこと。この型はデバイスのメモリの配置には使われず、局所変数だけに使われている。
+- **回避策**: `__attribute__((__aligned__(16)))` を外す（boxfilter-acc `4a4cb78e5`）。列の方向のカーネルを成分ごとのスカラーで書き直しても直る。
+- **再現の手がかり**: `4a4cb78e5^` の boxfilter-acc を既定の Makefile.NVD（`-O3 -mp=gpu`）でビルドし、`./main ../boxfilter-sycl/data/lenaRGB.ppm 100` を実行すると FAIL（最初の食い違いは `10240 00050230 001f0d30`。下位バイトは一致）。
+- **関連**: upstream の boxfilter-omp も同じ型の定義を使い、nvc++ で同じ値で FAIL する。ただし omp 版は、指定を外しても `thread_limit(90)` のスレッド数をあてにした書き方のために FAIL するので、別の原因も重なっている。
