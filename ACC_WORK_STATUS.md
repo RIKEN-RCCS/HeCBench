@@ -7,7 +7,8 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **直前に終えた作業（2026-11-30）**: miniFE-acc（ソースがなかった）を、ユーザーの決定で PR から外した（`15ed8b540`）。**残る `-acc` は245件**。
+- **直前に終えた作業（2026-11-30）**: multimaterial の実行コマンドを upstream に合わせた（`bdff80815`）。5章を整理した（`3a656bd65`）。
+- **その前（2026-11-30）**: miniFE-acc（ソースがなかった）を、ユーザーの決定で PR から外した（`15ed8b540`）。**残る `-acc` は245件**。
 - **その前（2026-11-30）**: blas-gemm-acc を、ユーザーの決定で PR から外した（`aa8875353`）。残りは246件になった。
 - **その前に終えた作業（2026-11-30）**: myocyte-acc の出力が `nan` になる問題を、ユーザーと決めた案2で直した（原因1 `c9f44bf30`、原因2 `f0b34e101`）。以下は調べた内容。
   - **原因1（acc 版だけの問題）**: `kernel/embedded_fehlberg_7_8.c` で、13回の `master()` の呼び出しのたびに、呼び出しの後で `#pragma acc update self(finavalu)` をしていた。`master()` は中で結果をホストに戻し、`nan` と無限大を 0.0001 に置き換えるが、この後の `update self` がデバイスの置き換え前の値（`nan` を含む）でホストの値を上書きしていた。4回目の呼び出しの `finavalu[35]` の `nan` が広がり、誤差 `err` も `nan` になる（`err[i] > 0` が成り立たず、やり直しもされない）。omp 版にはこの余分な転送がない。**`update self(finavalu)` と、`master()` と重なる `update device(initvalu)` を13か所ずつ外すと、acc 版の出力は omp 版とバイト単位で一致する**。
@@ -247,7 +248,7 @@ cat log.std log.err log.time          # 実行コマンドは src/include/<name>
 - **パスも直したもの**: face（`../face-cuda/`）、lsqt（`../lsqt-cuda/examples/`）、medianfilter（`../medianfilter-sycl/data/`）、mriQ（`../mriQ-cuda/datasets/`）、geodesic（upstream `8060b37bc` を移植し、入力を引数で受け取る）、mcmd（`../mcmd-cuda/dataset` で実行。mcmd-acc にコミットされていた `dataset/`（実行の出力まで含む）を削除）。gd は `../gd-cuda/gisette_scale` のまま（DVC になく、README が gd-cuda で案内している）。
 - **確認**: 24個のアーカイブを DVC で取得し、`UNZIPFILE` と同じ場所に展開して（scratchpad の `pd/prep_data.sh`）、29件とも `make run` が最後まで通ることを確かめた。PASS/FAIL を出すものはすべて PASS。geodesic と mcmd は出力が omp と一致（geodesic の「最大誤差 31.0」は omp も同じ）。
 - **upstream の CMake でも用意されないデータ**（`UNZIPFILE` がない）: columnarSolver-cuda/data.tar.gz, deredundancy-sycl/testData.tar.gz, henry-cuda/data.tar.gz, snake-cuda/Datasets.tar.gz, tonemapping-sycl/input.tar.gz。ほかに multimaterial（実行するディレクトリの `volfrac.dat`。`multimaterial-cuda/volfrac.dat.tgz`）と gd（外部）。CMake に移っても手で用意する必要がある。
-- 実行コマンドの引数の大きさ（mcpr, multimaterial, medianfilter など upstream と違うもの）は変えていない。
+- 実行コマンドの引数の大きさ（mcpr, medianfilter など upstream と違うもの）は変えていない（multimaterial だけは、2026-11-30 に upstream に合わせた。`bdff80815`）。
 
 ### ビルドできなかった9件の対応（2026-11-26）
 
@@ -349,7 +350,6 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
   - 方針: 最終的には (b) CMake でビルドする（2026-11-26 にユーザーが決定）。マクロに acc モデル（`HECBENCH_ENABLE_OPENACC`、nvc++ の `-acc` など）を足し、245件を `MODEL acc` に直す。それまでの確認は Makefile.NVD で行う。
 - **通常の Makefile**: `-acc/Makefile` はほぼすべて `CC = icpx` で、`-fopenacc -fopenacc-targets=spir64` を指定している（`-omp` の Makefile を機械的に置き換えたものと見られる）。実際に使えるのは Makefile.NVD（nvc++）だけ。upstream に合わせて `Makefile` をどうするか（Makefile.NVD を Makefile に統合するかなど）を決める必要がある。
 - **boxfilter-acc**: 既定のビルドで FAIL していたのは直した（`4a4cb78e5`。`float4` の 16バイト境界の指定が、列の方向のカーネルで誤った結果を招いていた。7.5 に記録）。**残り**: `-acc=multicore -O1` では FAIL する（行の方向のカーネルの結果が実行ごとに変わる、競合のような症状）。`-acc=gpu -O1` は 26.3 で FAIL、26.11 では PASS。CPU で実行するのは既定ではないので、優先度は低い。
-- **multimaterial の実行コマンドが大きすぎる**: `include/multimaterial-NVIDIA` の 6000×6000 では、omp 版も約66GB 使ったところで強制終了された（signal 9）。upstream の run ターゲットは 2000×2000。入力 `volfrac.dat` は `multimaterial-cuda/volfrac.dat.tgz` を実行するディレクトリに展開する必要がある（4章の「`prepare_data.sh` の29件」で対応済み）。
 - **simplemoc**: カーネル時間が約220秒、実行全体で約5分かかる（コードは変えていない）。
 
 ### 片付いた項目
@@ -359,6 +359,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - myocyte-acc の出力が `nan`: 直した（`c9f44bf30`, `f0b34e101`）。upstream の問題は 8.9。
 - eigenvalue-acc が `-O2` 以上で止まる: 回避した（`4422219d7`）。nvc++ の問題は 7.3。
 - lulesh-acc の結果の誤り: 直した（`50172b606`）。
+- multimaterial の実行コマンドが大きすぎた（6000×6000 で約66GB 以上）: upstream の run ターゲットと同じ 2000×2000 の6回に直した（`bdff80815`。6回とも PASS、23秒、最大 8.5GB）。入力 `volfrac.dat` は `multimaterial-cuda/volfrac.dat.tgz` を実行するディレクトリに展開する必要がある。
 - upstream の Makefile.nvc の誤り（myocyte-omp, eigenvalue-omp, lci-omp）: 8.2。
 - kalman-omp の異常終了（系列数 100000）: 8.1 の「関連」。pnpoly-omp のチェックサム: 8.5。
 - `prepare_data.sh` を呼んでいた実行コマンド: PR に残す29件を直した（4章の「`prepare_data.sh` の29件」）。残る `include/*-NVIDIA` の呼び出しは、PR から外した版のものと、kmeans・urng のコメント行だけ。
