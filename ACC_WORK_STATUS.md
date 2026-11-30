@@ -7,11 +7,10 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-30）**: boxfilter-acc が FAIL する問題（5章）を調べている。nvc++ 26.3。**リポジトリのコードはまだ変えていない**（試したのは scratchpad のコピーだけ）。
+- **直前に終えた作業（2026-11-30）**: boxfilter-acc が FAIL する問題を、ユーザーと決めた案1で直した（`4a4cb78e5`。`float4` の 16バイトの指定を外した。既定のビルドと `-acc=gpu -O3` で PASS）。`-O1` の失敗は残っていて、別に調べる（5章）。以下は調べた内容。
   - 症状: 全画素が食い違い、R の成分（下位バイト）だけ正しく、G・B が小さい。omp 版も同じ値で FAIL、cuda 版は PASS。基準の実装（`boxfilter-sycl/reference.cpp`）は3つとも共通。
   - 切り分け: デバイスの行の方向のカーネルの結果（`uiTmp`）は、ホストの計算と完全に一致する。食い違いは**列の方向のカーネル**で起きる。演算子（`operator+=` など）や `rgbaUintToFloat4` の書き方を変えても直らないが、**`float4` の型の定義から `__attribute__((__aligned__(16)))` を外すと直る**（既定のビルドで既定の引数を5回とも PASS。カーネル 222µs）。列の方向のカーネルをスカラーで書き直しても直る。16バイト境界の構造体を、nvc++ がカーネルの中で誤って扱っている疑い（未確認）。
   - 残る問題: 指定を外しても、`-acc=gpu -O1` と `-acc=multicore -O1` では FAIL する。CPU の multicore の `-O1` では、行の方向のカーネルの結果も実行ごとに変わる（競合のような症状。作業用の配列 `uc4LocalData` を gang のループの中で宣言しても変わらない）。omp 版は、指定を外しても FAIL（`thread_limit(90)` のスレッド数をあてにした書き方による別の原因と見られる）。
-  - 次: 指定を外す修正をコミットするか、`-O1` の失敗の原因も先に調べるかを、ユーザーに確認する。
 - **直前に終えた作業（2026-11-30）**: 26.3 で回避した nvc++ の不具合が、nvhpc 26.11 でも起きるかを試した（リポジトリのコードは変えず、scratchpad のコピーで）。
   - 26.11 でも起きる: eigenvalue の `while` ループ（`-O2` 以上で止まる）、pnpoly の `c = !c`（`-O3` で FAIL）、linearprobing の `atomic_ref`（戻り値を使わないとエラー）、`-mp=gpu` なしの "Could not find allocated-variable index"。4件とも、ユーザーの指示で7章「NVIDIA への報告事項」に記録した。
   - 26.11 で直っている: pnpoly の `k = j++`（26.3 では "Unknown variable reference" で変換に失敗。26.11 ではビルドでき PASS）。
@@ -33,7 +32,7 @@
 - **次の候補**（どれから進めるかは未定）:
   1. （完了）残した deredundancy, openmp, winograd の名残の確認
   2. （完了）`prepare_data.sh` の29件
-  3. もともとの不具合: boxfilter（FAIL）、kalman（upstream の判定）、myocyte（`nan`）。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
+  3. もともとの不具合: boxfilter の `-O1` での失敗（既定のビルドは直した）、kalman（upstream の判定）、myocyte（`nan`）。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
   4. gang だけのループの候補33件の性能、blas-gemm の書き直し
 - **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全247件のビルドと実行に加えて、26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
 - **確認の手順**（scratchpad は日をまたぐと消える）:
@@ -340,7 +339,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - **upstream の `myocyte-omp/Makefile.nvc` が壊れている**: リンクのルールの行の続け方が誤っていて、ビルドできない（比較のときは手でビルドした）。
 - **simplemoc**: カーネル時間が約220秒、実行全体で約5分かかる（コードは変えていない）。
 - **（直した `4422219d7`）eigenvalue-acc は `-O2` 以上でビルドすると止まっていた**: 引数が `16 1` でも、"Executing kernel for 1 iterations" と表示した後で終わらない。`-O1` なら PASS（`2048 10000` で 662µs）。eigenvalue-omp は `-O3` で PASS。nvc++ 26.3 の最適化の問題の可能性があるが、GPU 向けのコードかホスト側かは未確認。upstream の eigenvalue-omp の Makefile.nvc も壊れている（存在しない `main2.o` を要求する）。
-- **boxfilter-acc は FAIL**（`default(present)` の追加の前から同じ値）。
+- **boxfilter-acc**: 既定のビルドで FAIL していたのは直した（`4a4cb78e5`。`float4` の 16バイト境界の指定が、列の方向のカーネルで誤った結果を招いていた。nvc++ の不具合の疑い）。**残り**: `-acc=gpu -O1` と `-acc=multicore -O1` では FAIL する。CPU の multicore の `-O1` では行の方向のカーネルの結果が実行ごとに変わる（競合のような症状）。upstream の boxfilter-omp も FAIL する（`thread_limit(90)` のスレッド数をあてにした書き方。別の原因と見られる）。
 - **（直した `50172b606`）lulesh-acc の結果が誤っていた**: Final Origin Energy が 2.453665e+10 なのに対し、lulesh-cuda と lulesh-omp はどちらも 1.850962e+10（`-i 5 -s 384 -r 11 -b 1 -c 1`）。`-mp=gpu` を加えても変わらないので、OpenMP の名残とは関係のない、もともとの不具合。
 - **multimaterial の実行コマンドが大きすぎる**: `include/multimaterial-NVIDIA` の 6000×6000 では、omp 版も約66GB 使ったところで強制終了された（signal 9）。upstream の run ターゲットは 2000×2000。入力 `volfrac.dat` は `multimaterial-cuda/volfrac.dat.tgz` を実行するディレクトリに展開する必要がある（`prepare_data.sh` の問題の1件）。
 - **upstream 側の問題（直していない）**:
