@@ -379,7 +379,11 @@ int main( int argc, char** argv )
         printf("faceyz: %d %f\n", i, faceyz[i]);
 #endif
 
-      #pragma acc parallel loop collapse(2)
+      // vi and vo are swapped after every iteration; name them in a present
+      // clause so the kernel looks up their device copies at each launch.
+      // Without it, nvc++ 26.3 kept using the device addresses from the
+      // first iteration, and runs with '--niterations 2' or more failed.
+      #pragma acc parallel loop collapse(2) present(vi[0:v_size], vo[0:v_size])
       for( int ie=0; ie<dims_b_ne; ++ie )
       for( int octant=0; octant<NOCTANT; ++octant )
         for ( int wavefront = 0; wavefront < num_wavefronts; wavefront++ )
