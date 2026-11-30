@@ -8,6 +8,13 @@
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
 - **現在の作業（2026-11-30）**: Makefile を upstream の形にそろえる（ユーザーが決定）。`Makefile.NVD` を `Makefile.nvc` に名前を変え、実行コマンドを `src/include/<name>-NVIDIA` から run ターゲットに直接書く。`src/include/*-NVIDIA` は削除する。icpx 向けの使えない `Makefile` は削除する。nvc++ 26.3、GPU 2台。
+  - **決定（ユーザー）**: run ターゲットの引数は **upstream の omp 版 `Makefile.nvc` の run ターゲットに合わせる**（今の `include/*-NVIDIA` の COMMAND とは 245件中120件で違う。多くは src2 の時代に測定用に大きくした問題の大きさや回数）。プログラム名やデータのパスが acc 版で違うものだけ直す。
+  - **まだファイルは変えていない**（コミットされていない変更なし）。調べたこと:
+    - Makefile.NVD の `include ../include/...` 以降は、238件が同じ形（`run: $(program)` と `run_mem`）。違うのは7件: clink-acc testSNAP-acc（`run: all`）、b+tree（`run: b+tree.out`、omp は `main`）、bonds（`run:$(program)`）、face（`run: build`、acc のプログラム名は `vj-cpu vj-gpu`、omp は `main-cpu main`）、myocyte（include の後で COMMAND を上書き、`myocyte.out`、omp は `main -time 100`。後ろに clean もある）、streamcluster（omp は `$(EXE)`、acc は `$(program)`、後ろに clean）。
+    - `run_mem` は `../scripts/m.sh` を呼ぶが、upstream にない → 削除する。`LAUNCHER = bash -c` は `"$(COMMAND)"` のためなので、upstream と同じ `LAUNCHER  ?=` に戻す。
+    - swish は upstream に omp 版の Makefile がない（cuda/sycl の run を見て決める）。
+    - VERIFY=yes のときの `-fopenacc` は nvc++ の指定として誤り（別の課題として要確認）。
+  - **次の手順**: (1) スクリプトで、各 `-acc/Makefile.NVD` の include 以降を omp 版の run ターゲットに置き換えて `Makefile.nvc` を作る（上の7件と swish は手で確認）、(2) `Makefile.NVD`・icpx の `Makefile`・`src/include/*-NVIDIA`（PR で足したもの）を削除、(3) 全245件を `make -f Makefile.nvc SM=cc100 run` でビルド・実行して確認（データの展開が必要なもの、パスの違いに注意）、(4) ベンチマークのまとまりごとにコミット。
 - **直前に終えた作業（2026-11-30）**: multimaterial の実行コマンドを upstream に合わせた（`bdff80815`）。5章を整理した（`3a656bd65`）。
 - **その前（2026-11-30）**: miniFE-acc（ソースがなかった）を、ユーザーの決定で PR から外した（`15ed8b540`）。**残る `-acc` は245件**。
 - **その前（2026-11-30）**: blas-gemm-acc を、ユーザーの決定で PR から外した（`aa8875353`）。残りは246件になった。
