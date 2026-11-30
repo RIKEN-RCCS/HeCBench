@@ -42,7 +42,7 @@ ifeq ($(OPTIMIZE),yes)
 endif
 
 ifeq ($(VERIFY),yes)
-  CFLAGS += -DVERIFY -fopenacc
+  CFLAGS += -DVERIFY -fopenmp
 endif
 
 ifeq ($(DEVICE),gpu)
