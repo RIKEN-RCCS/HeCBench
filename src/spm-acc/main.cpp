@@ -224,9 +224,7 @@ int main(int argc, char* argv[])
   auto time = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
   printf("Average kernel execution time: %f (ms)\n", (time * 1e-6f) / repeat);
 
-#ifdef OMP_TARGET
 }
-#endif
 
   // histogram over a 256x256 region
   int count = 0;
