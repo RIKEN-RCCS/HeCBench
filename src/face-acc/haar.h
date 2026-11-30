@@ -93,7 +93,7 @@ typedef struct myCascade
 
 /* sets images for haar classifier cascade */
 void setImageForCascadeClassifier( 
-#ifdef OMP_TARGET
+#ifdef ACC_TARGET
     int* d_rectangles_array, 
     int** d_scaled_rectangles_array, 
 #endif

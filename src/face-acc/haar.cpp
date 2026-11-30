@@ -18,7 +18,7 @@
 
 #include <stdio.h>
 #include <assert.h>
-#ifdef OMP_TARGET
+#ifdef ACC_TARGET
 #include <openacc.h>
 #endif
 #include "haar.h"
@@ -126,7 +126,7 @@ std::vector<MyRect> detectObjects(
   /* initial scaling factor */
   factor = 1;
 
-#ifdef OMP_TARGET
+#ifdef ACC_TARGET
   int *d_rectangles_array = rectangles_array;
   int **d_scaled_rectangles_array = scaled_rectangles_array;
 
@@ -195,7 +195,7 @@ std::vector<MyRect> detectObjects(
      * The computation is done next in ScaleImage_Invoker
      *************************************************/
     setImageForCascadeClassifier(
-                                 #ifdef OMP_TARGET
+                                 #ifdef ACC_TARGET
                                  d_rectangles_array, 
                                  d_scaled_rectangles_array, 
                                  #endif
@@ -213,7 +213,7 @@ std::vector<MyRect> detectObjects(
     ScaleImage_Invoker(cascade, factor, sum1->height, sum1->width,
         allCandidates);
   } /* end of the factor loop, finish all scales in pyramid*/
-#ifdef OMP_TARGET
+#ifdef ACC_TARGET
 }
 #endif
 
@@ -265,7 +265,7 @@ unsigned int int_sqrt (unsigned int value)
 }
 
 void setImageForCascadeClassifier( 
-#ifdef OMP_TARGET
+#ifdef ACC_TARGET
     int* d_rectangles_array, 
     int** d_scaled_rectangles_array, 
 #endif
@@ -294,7 +294,7 @@ myCascade* _cascade, MyIntImage* _sum, MyIntImage* _sqsum, int total_nodes)
   cascade->pq2 = (sqsum->data + sqsum->width*(equRect.height - 1));
   cascade->pq3 = (sqsum->data + sqsum->width*(equRect.height - 1) + equRect.width - 1);
 
-#ifdef OMP_TARGET
+#ifdef ACC_TARGET
   /****************************************
    * Load the index of the four corners 
    * of the filter rectangle
