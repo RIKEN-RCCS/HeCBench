@@ -341,27 +341,27 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 
 ## 5. そのほかの未解決の課題
 
-- **Makefile.NVD がない `-acc`**: binomial-acc, blas-gemm-acc, miniFE-acc
-- **CMake**: `-acc` の CMakeLists.txt（324件）は、すべて `-omp` のコピー（`MODEL omp`、先頭のコメントも `# <name>-omp/CMakeLists.txt`）。
+2026-11-30 に整理した。直したもの、PR から外したもの、8章に移したものは、末尾の「片付いた項目」に1行ずつ残した。
+
+- **CMake**: `-acc` の CMakeLists.txt（PR から外した版を除いた今は245件）は、すべて `-omp` のコピー（`MODEL omp`、先頭のコメントも `# <name>-omp/CMakeLists.txt`）。
   - upstream の CMake は OpenACC を扱えない: `src/CMakeLists.txt:594` の `foreach(MODEL cuda hip sycl omp)` に acc がなく、`cmake/modules/BenchmarkMacros.cmake` の MODEL も cuda/hip/sycl/omp だけ。
   - そのため今は読み込まれていないが、594行目に acc を足すだけだと、ターゲット名 `<name>-omp` が `-omp` 版と重複してエラーになる。
-  - 選択肢: (a) CMake には対応しない（CMakeLists.txt を削除し、Makefile だけにする）、(b) マクロに acc モデル（`HECBENCH_ENABLE_OPENACC`、nvc++ の `-acc` など）を足し、324件を `MODEL acc` に直す。
+  - 方針: 最終的には (b) CMake でビルドする（2026-11-26 にユーザーが決定）。マクロに acc モデル（`HECBENCH_ENABLE_OPENACC`、nvc++ の `-acc` など）を足し、245件を `MODEL acc` に直す。それまでの確認は Makefile.NVD で行う。
 - **通常の Makefile**: `-acc/Makefile` はほぼすべて `CC = icpx` で、`-fopenacc -fopenacc-targets=spir64` を指定している（`-omp` の Makefile を機械的に置き換えたものと見られる）。実際に使えるのは Makefile.NVD（nvc++）だけ。upstream に合わせて `Makefile` をどうするか（Makefile.NVD を Makefile に統合するかなど）を決める必要がある。
-- **heartwall-acc**: status2 では build err だが、OpenMP の名残はない。原因は未調査。
-- **（直した `c9f44bf30`, `f0b34e101`）myocyte-acc の出力が `nan` になっていた**: `output.txt` の約92万行のうち87万行が `nan`。`1520707d9` より前の状態（`omp.h` あり、`-mp=gpu`）でも同じなので、もともとの不具合。omp 版には `nan` がないが、時刻 0 の値（`y[0][0][0]=1.13e30`）が入力 `data/myocyte/y.txt` の先頭（1.37e-3）と合っていないので、upstream の実装も含めて調べる必要がある。実行コマンドは Makefile.NVD の50行目の COMMAND（`-time 10000`）で、`include/myocyte-NVIDIA` の COMMAND は上書きされている。
-- **upstream の `myocyte-omp/Makefile.nvc` が壊れている**: リンクのルールの行の続け方が誤っていて、ビルドできない（比較のときは手でビルドした）。
+- **boxfilter-acc**: 既定のビルドで FAIL していたのは直した（`4a4cb78e5`。`float4` の 16バイト境界の指定が、列の方向のカーネルで誤った結果を招いていた。7.5 に記録）。**残り**: `-acc=multicore -O1` では FAIL する（行の方向のカーネルの結果が実行ごとに変わる、競合のような症状）。`-acc=gpu -O1` は 26.3 で FAIL、26.11 では PASS。CPU で実行するのは既定ではないので、優先度は低い。
+- **multimaterial の実行コマンドが大きすぎる**: `include/multimaterial-NVIDIA` の 6000×6000 では、omp 版も約66GB 使ったところで強制終了された（signal 9）。upstream の run ターゲットは 2000×2000。入力 `volfrac.dat` は `multimaterial-cuda/volfrac.dat.tgz` を実行するディレクトリに展開する必要がある（4章の「`prepare_data.sh` の29件」で対応済み）。
 - **simplemoc**: カーネル時間が約220秒、実行全体で約5分かかる（コードは変えていない）。
-- **（直した `4422219d7`）eigenvalue-acc は `-O2` 以上でビルドすると止まっていた**: 引数が `16 1` でも、"Executing kernel for 1 iterations" と表示した後で終わらない。`-O1` なら PASS（`2048 10000` で 662µs）。eigenvalue-omp は `-O3` で PASS。nvc++ 26.3 の最適化の問題の可能性があるが、GPU 向けのコードかホスト側かは未確認。upstream の eigenvalue-omp の Makefile.nvc も壊れている（存在しない `main2.o` を要求する）。
-- **boxfilter-acc**: 既定のビルドで FAIL していたのは直した（`4a4cb78e5`。`float4` の 16バイト境界の指定が、列の方向のカーネルで誤った結果を招いていた。nvc++ の不具合の疑い）。**残り**: `-acc=gpu -O1` と `-acc=multicore -O1` では FAIL する。CPU の multicore の `-O1` では行の方向のカーネルの結果が実行ごとに変わる（競合のような症状）。upstream の boxfilter-omp も FAIL する（`thread_limit(90)` のスレッド数をあてにした書き方。別の原因と見られる）。
-- **（直した `50172b606`）lulesh-acc の結果が誤っていた**: Final Origin Energy が 2.453665e+10 なのに対し、lulesh-cuda と lulesh-omp はどちらも 1.850962e+10（`-i 5 -s 384 -r 11 -b 1 -c 1`）。`-mp=gpu` を加えても変わらないので、OpenMP の名残とは関係のない、もともとの不具合。
-- **multimaterial の実行コマンドが大きすぎる**: `include/multimaterial-NVIDIA` の 6000×6000 では、omp 版も約66GB 使ったところで強制終了された（signal 9）。upstream の run ターゲットは 2000×2000。入力 `volfrac.dat` は `multimaterial-cuda/volfrac.dat.tgz` を実行するディレクトリに展開する必要がある（`prepare_data.sh` の問題の1件）。
-- **upstream 側の問題（直していない）**:
-  - kalman-omp は、系列数 100000 で何も出力せずに異常終了する（2500000 では動く）。
-  - pnpoly-omp は PASS だが、チェックサム（1297432）がホストでの検算の結果（3938029）と合わない。基準と最適化版が同じように誤っている可能性がある。
-  - lci-omp の Makefile.nvc にも、依存先 `tables.h` の同じ誤りがある。
-- **`prepare_data.sh`**: `src/include/*-NVIDIA` のうち55件が、COMMAND の先頭で `../<name>-cuda/prepare_data.sh` を呼んでいるが、このスクリプトは src2 の時代のもので、src にはない（sad と lr は直した）。`;` で区切られているので実行は止まらないが、データは展開されない。upstream の CMake `UNZIPFILE` や Makefile のやり方に合わせて直す必要がある。
-  - ほかにも lr-acc のように、`prepare_data.sh` がコピーしたファイルを、自分のディレクトリから読もうとするものがあるかもしれない。
-- **dct8x8-acc**: ACC のカーネルの中で `omp_get_thread_num()` を使っている（A に含まれる）。
+
+### 片付いた項目
+
+- Makefile.NVD がなかった binomial, blas-gemm, miniFE: どれも PR から外した（1章の表）。
+- heartwall（build err）, dct8x8（カーネルの中の `omp_get_thread_num()`）: PR から外した（1章の表、4章 A）。
+- myocyte-acc の出力が `nan`: 直した（`c9f44bf30`, `f0b34e101`）。upstream の問題は 8.9。
+- eigenvalue-acc が `-O2` 以上で止まる: 回避した（`4422219d7`）。nvc++ の問題は 7.3。
+- lulesh-acc の結果の誤り: 直した（`50172b606`）。
+- upstream の Makefile.nvc の誤り（myocyte-omp, eigenvalue-omp, lci-omp）: 8.2。
+- kalman-omp の異常終了（系列数 100000）: 8.1 の「関連」。pnpoly-omp のチェックサム: 8.5。
+- `prepare_data.sh` を呼んでいた実行コマンド: PR に残す29件を直した（4章の「`prepare_data.sh` の29件」）。残る `include/*-NVIDIA` の呼び出しは、PR から外した版のものと、kmeans・urng のコメント行だけ。
 
 ## 6. 参考
 
