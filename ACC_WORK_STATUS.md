@@ -7,7 +7,8 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **直前に終えた作業（2026-11-30）**: myocyte-acc の出力が `nan` になる問題を、ユーザーと決めた案2で直した（原因1 `c9f44bf30`、原因2 `f0b34e101`）。以下は調べた内容。
+- **直前に終えた作業（2026-11-30）**: blas-gemm-acc を、ユーザーの決定で PR から外した（`aa8875353`）。**残る `-acc` は246件**。
+- **その前に終えた作業（2026-11-30）**: myocyte-acc の出力が `nan` になる問題を、ユーザーと決めた案2で直した（原因1 `c9f44bf30`、原因2 `f0b34e101`）。以下は調べた内容。
   - **原因1（acc 版だけの問題）**: `kernel/embedded_fehlberg_7_8.c` で、13回の `master()` の呼び出しのたびに、呼び出しの後で `#pragma acc update self(finavalu)` をしていた。`master()` は中で結果をホストに戻し、`nan` と無限大を 0.0001 に置き換えるが、この後の `update self` がデバイスの置き換え前の値（`nan` を含む）でホストの値を上書きしていた。4回目の呼び出しの `finavalu[35]` の `nan` が広がり、誤差 `err` も `nan` になる（`err[i] > 0` が成り立たず、やり直しもされない）。omp 版にはこの余分な転送がない。**`update self(finavalu)` と、`master()` と重なる `update device(initvalu)` を13か所ずつ外すと、acc 版の出力は omp 版とバイト単位で一致する**。
   - **原因2（upstream に共通の問題）**: `embedded_fehlberg_7_8()` が各段階で入力の配列 `initvalu`（呼び出し元の `y[k-1]`）そのものを書き換える（cuda 版は作業用の `initvalu_temp` に書く）。そのため、出力の時刻 k-1 の値が最後の段階の値になり、`solver()` が誤差が大きいときにやり直す計算も、書き換えられた値から始まってしまう。omp 版の出力が発散しているのはこのため。**関数の最後で `memcpy(initvalu, initvalu_temp, ...)` で元に戻すと、acc 版の出力は cuda 版と一致する**（時刻0は完全に一致、100ステップで最大の相対誤差 3.8e-6）。
   - 結果: 原因1を直すと出力が omp 版と一致し、原因2も直すと cuda 版と一致する（`-time 100`）。既定の `-time 10000` では、解法の許容誤差が `10/xmax` = 1e-3 になり、29ステップ目から cuda 版との差が 1e-3 を超え、終わりのほうでは主に0に近い値で差が大きい（最大は 9190ステップ目の47番目、acc 0.0109、cuda -3.6e-5）。時間刻みを自動で選ぶ解法の、単精度の丸めの差による刻みの違いが積み重なったものと見られるが、確かめてはいない。既定の実行のカーネル時間は 12.9〜16.1秒（直す前は `nan` のためやり直しがなく 3.6秒）。
@@ -42,8 +43,8 @@
   1. （完了）残した deredundancy, openmp, winograd の名残の確認
   2. （完了）`prepare_data.sh` の29件
   3. もともとの不具合: boxfilter の CPU（multicore）の `-O1` での失敗（既定のビルドは直した）、kalman（upstream の判定。8.1 に記録）。myocyte は直した。eigenvalue は直した（`4422219d7`）。lulesh は直した（`50172b606`）
-  4. gang だけのループの候補33件の性能、blas-gemm の書き直し
-- **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全247件のビルドと実行に加えて、26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
+  4. gang だけのループの候補33件の性能（blas-gemm は PR から外した）
+- **最終テストは nvhpc 26.11 で行う**（`module load nvhpc/26.11`）。それまでの作業は 26.3（`module load nvhpc` の既定）。26.11 では、全246件のビルドと実行に加えて、26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が必要か、`-acc=gpu` だけのビルドが遅くなる問題（car, channelShuffle）が起きるかを確かめ直す。
 - **確認の手順**（scratchpad は日をまたぐと消える）:
   - **セッションの最初に GPU の数を確かめる**（`nvidia-smi --query-gpu=index,name,compute_cap --format=csv`）。数はセッションごとに変わる（4基、1基、2基を経験）。存在しない GPU を `CUDA_VISIBLE_DEVICES` で指定すると、GPU なしで動いて結果が誤る。
   - `module load nvhpc` の後、`cd src/<name>-acc && make -f Makefile.NVD clean && make -f Makefile.NVD SM=cc100 run`（結果は `log.std` / `log.err` / `log.time`）。`module load` をパイプにつなぐと反映されない。
@@ -65,6 +66,7 @@
 | `-omp_nvc` | acc から削除（`-omp` のコピーなので不要） | `9fac85448`（削除前の状態は `4359d4730`） |
 | ans-acc, leukocyte-acc, shmembench-acc | 「OpenACC 版は Not yet implemented」として削除 | `73c766130` |
 | 最終的なテストのコンパイラ | **nvhpc の最新版 26.11 で行う**（2026-11-25 に決定）。それまでの作業と確認は 26.3 で行っている | — |
+| blas-gemm-acc | 「Not yet implemented」として PR から外す（2026-11-30 に決定）。Intel 専用の omp 版（MKL の `omp dispatch`）を写しただけで、NVIDIA の環境では動かない。書き直すなら cuBLAS を `acc host_data use_device` で呼ぶ新しい移植になる | `aa8875353`（削除前の状態は `393d87c7b`） |
 | heartwall-acc | 「Not yet implemented」として PR から外す（2026-11-26 に決定）。`main.cpp` に OpenACC の指示文がなく、`kernel/`, `util/` が一度も追加されていない | `1127101fe`（削除前の状態は `13dbbb84c`） |
 | 4章 A のうちビルドできない73件と binomial（計74件） | 「Not yet implemented」として PR から外す（2026-11-19 に決定）。書き直しは後の別 PR で行う | `27d343993`（削除前の状態は `9e1d5df4f`） |
 | `src/include/*-NVIDIA` | **すべて残す**。`-acc` がないベンチマーク向けの約170件も、将来 `-acc` を追加するかもしれないので残す | — |
@@ -299,7 +301,7 @@ adv(1) aes(2) aop(5) assert(2) asta(1) axhelm(2) binomial(1) bn(1) cm(3) cmp(2) 
 | diamond | — | **修正済み**（`c30419011`, `c3d7ba4c4`） | — |
 | lulesh | 名残（18件の `acc target update host`）は、すべて `#ifdef VERIFY`（既定はオフ）の中で、使われない | 変更なし | **結果が誤っている**（下記。名残とは無関係） |
 | multimaterial | `omp_get_wtime` は `#ifdef DEBUG` の中、`omp simd` は CPU で実行する基準の実装（upstream と同じ） | 変更なし | 2000×2000 で All tests passed（下記） |
-| **blas-gemm（未着手）** | Makefile.NVD がない。MKL 向けの `omp dispatch` を使っている | 置き換えでは直らない。cuBLAS などで書き直す必要があり、A に近い | — |
+| blas-gemm | Makefile.NVD がない。MKL 向けの `omp dispatch` を使っている | **PR から外した**（`aa8875353`、2026-11-30） | — |
 
 kalman の FAIL について:
 - 予測値が1億程度まで膨らむのに、upstream の reference（`kalman-cuda/reference.h`）は絶対誤差 1e-3 で判定している。kalman-cuda も8回中7回 FAIL する。acc 版の相対誤差は 1e-6 未満（n_diff=0 で 2.4e-8）で、`-gpu=nofma` にしてもほぼ変わらない。判定は upstream の共有コードなので変えていない。
