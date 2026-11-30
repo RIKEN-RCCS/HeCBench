@@ -8,6 +8,7 @@
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
 - **現在の作業（2026-11-30）**: 最終テスト（nvhpc 26.11、GPU 2台）。(A) 全245件の `make -f Makefile.nvc SM=cc100` と `run`、(B) CMake（`openacc-nvidia-sm90` + `-gpu=cc100`、Release）で全件ビルドし、同じ引数で実行、(C) 26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が 26.11 でも必要か、(D) `-mp=gpu` なしのビルドの性能（car, channelShuffle）。結果は scratchpad の `final/`。
+  - **ユーザーとの合意（2026-11-30）**: acc 版に必要な OpenMP は CPU 側（`omp parallel for`）だけなので、`-mp=gpu` ではなく `-mp` が自然。(D) で `-mp=gpu`・`-mp`・なしの3通りを比べ（car, channelShuffle の性能、`default(present)` 前の版での 7.2 のエラー）、`-mp` で問題がなければ、245件の Makefile.nvc と CMake のプリセットを `-mp` に変えて全件を確かめ直す。(C) は以前 26.11 で確認済み（上の「26.3 で回避した nvc++ の不具合」の項）。
 - **直前に終えた作業（2026-11-30）**: CMake への移行（ユーザーの指示）。nvc++ 26.3、GPU 2台。
   - コミット: `ec5c4f0ee`（CMake に `MODEL acc`、`HECBENCH_ENABLE_OPENACC` は既定 OFF、プリセット `openacc-nvidia-sm70/80/90`、`CMAKE_BUILD.md`）、`48d19eb07`（245件の CMakeLists.txt を upstream の omp 版から `MODEL acc` で作り直し、acc 版のソースと Makefile.nvc の既定のマクロに合わせた。詳細はコミットのメッセージ）、`f77517214`（spm-acc の OpenMP の名残）、`d0b8f2992`（face-acc の `OMP_TARGET` を `ACC_TARGET` に改名）。
   - **ユーザーの決定**: acc 版の CMakeLists.txt は、Makefile.nvc の既定と同じマクロを定義する（upstream の omp 版の CMake は定義していない）。
