@@ -9,7 +9,7 @@
 
 - **現在の作業（2026-12-01）**: ユーザーが master を upstream に sync し、acc にマージした（`8f0014b0d`、upstream の46コミット、まだ push していない）。マージに伴う acc 版の修正の要否を調べ、そのあと最終テスト（26.11、Makefile と CMake）をやり直す。調べること: (1) omp 版の CMakeLists.txt が240件変わった（`CATEGORIES` を README の分類1つにする、データ用の新しいマクロ `REQUIREDATADIR`/`FETCHDATA`/`REQUIREDATAFILE`）→ acc 版に3方向マージで反映、(2) omp 版のソースや Makefile.nvc が変わった16件（ccs, cross, jacobi, keogh, medianfilter, mt, nbody, nlll, pathfinder, sobel, sph, ss, tonemapping, urng, clink/testSNAP は DATA-NOTICE だけ）→ acc 版への移植の要否、(3) acc 版が読む cuda 版などの共有ファイルの変更、(4) 8章の報告事項が upstream で直ったか。
   - **進み具合**: マージ後に全件をビルドすると nbody だけ失敗（共有の `../nbody-cuda/GSimulationReference.hpp` が変わった）。済: CMakeLists.txt の3方向マージ（`0f2d9867d`、衝突した11件は acc の追加を残して新しい分類を採用、swish は ml）、mt（`9ea80676c`、`../data/mt/fetch.sh` で NVIDIA から取得）、sobel/urng/tonemapping/ss（データを `../data/<name>/`、DVC の import。取得には scratchpad の dvcenv に `dvc` と `dvc-s3` を入れた）。
-  - 残り: nbody（必須）、medianfilter（範囲外への書き込みの修正と大きな画像の run）、keogh（逆数と許容誤差。8.10 の FAIL の修正）、pathfinder（終了コード）、cross・jacobi（CPU での検証）、nlll（許容誤差）。ccs（`unroll`）と sph（タイル化と CFL）は性能・アルゴリズムの変更なので移植しない予定。sobel-omp/tonemapping-omp の README は upstream でも古い置き場所の説明のまま（8章の候補）。
+  - 済（続き）: nbody `fcc271ddc`（`nbody_step.inc` と `Integrate()`、検証を先に）、medianfilter `f08949d02`（範囲外への書き込みの修正、3840×2161 の画像での run）、keogh `5ad81d0b8`（逆数と相対誤差の許容。**8.10 の keogh は upstream で直った**）、pathfinder `dc5ea26e9`、cross `fc45528b6`、jacobi `06660588f`、nlll `5203e2568`。どれも 26.11 で PASS。acc 版が参照する共有ファイルの変更は、ほかにない。8章の対象で upstream が触ったのは medianfilter だけで、medianfilter-omp はまだ FAIL（8.13 は残る）。ccs（`unroll`）と sph（タイル化と CFL）は性能・アルゴリズムの変更なので移植しない予定。sobel-omp/tonemapping-omp の README は upstream でも古い置き場所の説明のまま（8章の候補）。
 - **直前に終えた作業（2026-12-01）**: **最終テスト（nvhpc 26.11、GB200 2台、`-gpu=cc100`）が終わった**。
   - (A) Makefile.nvc: 245件ともビルドと run が正常に終わった。(B) CMake（`openacc-nvidia-sm90` + `-DHECBENCH_ACC_TARGET_BACKEND=-gpu=cc100`、Release）: 245件ともビルドでき、Makefile.nvc の run と同じ引数で全件が最後まで動いた。FAIL は両方とも、omp 版も FAIL する upstream の6件（8.10: atomicIntrinsics, background-subtract, crc64, keogh, matern, s8n）だけ。adamw は 26.11 では PASS。
   - medianfilter-acc は 26.11 で新しく FAIL していたので直した（`3c0a708c9`。添字の中の後置インクリメント `uc4LocalData[iLocalPixOffset++].z` を 26.11 の `-O2` 以上が誤ってコンパイル。B の成分だけが誤る）。medianfilter-omp は 26.3 でも 26.11 でも FAIL（74.78%、8章の候補）。
@@ -561,7 +561,7 @@ DVC で管理されているのに、どの CMakeLists.txt にも `UNZIPFILE` �
 - **提案**: 関数の最後で `memcpy(initvalu, initvalu_temp, sizeof(fp)*EQUATIONS)` で元に戻す（acc 版 `f0b34e101`。acc 版はこれで cuda 版と一致する）か、cuda 版と同じく作業用の配列に書く。
 - **ほかに見つけたこと**: 同じ関数が `finavalu_temp[i]`（13個）を解放せずに `free(finavalu_temp)` だけしているので、メモリが漏れる。
 
-### 8.10 nvc++ で、upstream の run の引数のとき FAIL する omp 版（7件）
+### 8.10 nvc++ で、upstream の run の引数のとき FAIL する omp 版（7件。keogh は upstream の 5036d3345 で直った）
 
 - **確かめた条件**: upstream の `<name>-omp/Makefile.nvc` の run ターゲットそのまま（`make -f Makefile.nvc SM=cc100 run`）、nvc++ 26.3、GB200。ほかのコンパイラや GPU では確かめていない。acc 版も同じ引数で FAIL する（acc 版の問題ではないと判断した。acc 版の Makefile を upstream の引数に合わせた `9b1d22d64` の確認で見つかった。以前の src2 の引数では問題として記録されていなかった）。
 - **adamw-omp**（`./main 1000000 100`）: `fused_4bit_kernel`（`kernels.h` 233行目）で `cuMemcpyDtoHAsync returned error 719 (CUDA_ERROR_LAUNCH_FAILED)` となり、異常終了する。acc 版は最後まで動くが `Absolute maximum error: 0.012295`、FAIL。
