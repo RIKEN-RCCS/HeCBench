@@ -407,11 +407,11 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 ### 7.2 OpenMP を有効にしないと、関数の引数のポインタを使うカーネルの変換に失敗する（"Could not find allocated-variable index"）
 
 - **症状**: 関数の引数で受け取ったポインタを、データ句なしで計算領域の中で使う（データは呼び出し元の `acc data` が確保している）と、`-acc=gpu` だけのビルドで `NVC++-S-0155-Compiler failed to translate accelerator region (see -Minfo messages): Could not find allocated-variable index for symbol - <ポインタ名>` になる。同じコードを `-mp=gpu` も付けてビルドすると通り、`-Minfo` では `Generating implicit copyin(p[:]) [if not already present]` になる。
-- **条件**: `-acc=gpu` だけ（OpenMP なし）。`-std` や `-Minfo` の有無には関係しない。全322件のビルドで、31件のベンチマークがこれで失敗した（4章「全件ビルドの結果」）。
+- **条件**: `-acc=gpu` だけ（OpenMP なし）。CPU 向けの `-mp`（`-mp=gpu` でなく）を付けるだけでも通る（26.11 で car, flip, channelShuffle の `default(present)` 前の版で確認、2026-12-01）。OpenACC の計算領域の変換が、OpenMP の有効・無効で変わっている。`-std` や `-Minfo` の有無には関係しない。全322件のビルドで、31件のベンチマークがこれで失敗した（4章「全件ビルドの結果」）。
 - **期待する動作**: OpenMP の有無に関係なく、長さの分からないポインタについて暗黙のデータ転送（"if not already present"）が作られ、ビルドできること。
 - **回避策**: カーネルに `default(present)` を付ける（31件。例: flip-acc `cfd1f6052`）。ただし、カーネルがデータ領域にないグローバル配列を使う場合は、その配列を `copyin(...)` で明示する必要がある（adamw, grrt）。
 - **再現の手がかり**: flip-acc の `default(present)` を付ける前の `main.cpp`（`cfd1f6052^`）を `nvc++ -acc=gpu -gpu=cc100 -O3 -I../flip-cuda -c main.cpp` でコンパイルすると、`in_tensor` で起きる。
-- **関連して見つかったこと**: OpenMP なしのビルドでは、コード生成そのものが変わり、大幅に遅くなる場合がある（car が200倍、channelShuffle はカーネルの中のループが `memcpy` に置き換えられて終わらない。26.3 で確認。4章の `default(present)` の節）。
+- **関連して見つかったこと**: OpenMP なしのビルドでは、コード生成そのものが変わり、大幅に遅くなる場合がある（car が200倍、channelShuffle はカーネルの中のループが `memcpy` に置き換えられて終わらない。26.3 で確認。4章の `default(present)` の節）。26.11 では car は直っている（3通りとも 0.0047 s）が、channelShuffle は OpenMP なしでは26.11 でも終わらない。どちらも `-mp`（CPU 向け）で `-mp=gpu` と同じ速さになる。
 
 ### 7.3 `-O2` 以上で、OpenACC のカーネルの `while` ループが終わらなくなる（誤ったコンパイル）
 
