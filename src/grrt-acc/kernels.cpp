@@ -310,6 +310,7 @@ static double K2_tab[] = {
   +9.350824,
   +9.627144  //Te=87.09
 };
+#pragma acc declare copyin(K2_tab)
 
 #pragma acc routine seq
 static double K2_find(double Te)
@@ -371,7 +372,7 @@ void task1(double*__restrict ResultsPixel,
            double*__restrict VariablesIn,
            int GridIdxX, int GridIdxY)
 {
-#pragma acc parallel loop collapse(2) vector_length(256) default(present) copyin(K2_tab)
+#pragma acc parallel loop collapse(2) vector_length(256) default(present)
   for (int y1 = 0; y1 < 50; y1++) {
     for (int x1 = 0; x1 < 100; x1++) {
       int abs_X1 = GridIdxX * 100 + x1;
@@ -499,7 +500,7 @@ void task2( double*__restrict ResultsPixel,
 	    double*__restrict VariablesIn,
 	    int GridIdxX, int GridIdxY )
 {
-#pragma acc parallel loop collapse(2) vector_length(256) default(present) copyin(K2_tab)
+#pragma acc parallel loop collapse(2) vector_length(256) default(present)
 
   for (int y1 = 0; y1 < 50; y1++) {
     for (int x1 = 0; x1 < 100; x1++) {
