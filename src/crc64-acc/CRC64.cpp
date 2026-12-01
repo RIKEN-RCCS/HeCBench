@@ -579,6 +579,7 @@ static const uint64_t crc64_table[4][256] = {
     UINT64_C(0x5383edcd67c06036), UINT64_C(0xe0ada17364673f59)
   }
 };
+#pragma acc declare copyin(crc64_table)
 
 static const uint64_t crc64_interleaved_table[4][256] = {
   {
@@ -1102,6 +1103,7 @@ static const uint64_t crc64_interleaved_table[4][256] = {
     UINT64_C(0xe715e93e8757218f), UINT64_C(0xcac84941713002f7)
   }
 };
+#pragma acc declare copyin(crc64_interleaved_table)
 
 
 uint64_t crc64_slow(const void *input, size_t nbytes) {
