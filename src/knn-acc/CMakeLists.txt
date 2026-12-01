@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME knn
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES ml
 )

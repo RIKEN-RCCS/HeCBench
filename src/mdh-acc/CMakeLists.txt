@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME mdh
     MODEL acc
     SOURCES WKFUtils.cpp main.cpp
-    CATEGORIES algorithms
+    CATEGORIES simulation
 )

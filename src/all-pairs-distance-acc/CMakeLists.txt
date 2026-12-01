@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME all-pairs-distance
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES bioinformatics
 )

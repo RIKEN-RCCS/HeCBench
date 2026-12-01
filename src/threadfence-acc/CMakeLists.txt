@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME threadfence
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES language
 )

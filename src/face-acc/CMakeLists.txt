@@ -12,5 +12,5 @@ add_hecbench_benchmark(
     ${INC_DIR}/stdio-wrapper.cpp
     # build the GPU version of haar.cpp, as Makefile.nvc does for ./main
     COMPILE_OPTIONS -DACC_TARGET
-    CATEGORIES algorithms
+    CATEGORIES imaging
 )

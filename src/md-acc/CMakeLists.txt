@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     SOURCES main.cpp
     # as Makefile.nvc defines by default
     COMPILE_OPTIONS -DSINGLE_PRECISION
-    CATEGORIES algorithms
+    CATEGORIES simulation
 )

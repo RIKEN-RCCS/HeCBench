@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME pnpoly
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES math
 )

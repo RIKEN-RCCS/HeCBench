@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     NAME clink
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES ml
 )

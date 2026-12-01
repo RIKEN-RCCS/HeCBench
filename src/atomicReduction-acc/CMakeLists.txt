@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME atomicReduction
     MODEL acc
     SOURCES reduction.cpp
-    CATEGORIES algorithms
+    CATEGORIES compression
 )

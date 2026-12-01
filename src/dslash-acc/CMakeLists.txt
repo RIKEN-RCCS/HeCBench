@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     SOURCES dslash.cpp kernels.cpp main.cpp
     # as Makefile.nvc defines by default
     COMPILE_OPTIONS -DMILC_COMPLEX -DLDIM=32 -DPRECISION=1
-    CATEGORIES algorithms
+    CATEGORIES simulation
 )

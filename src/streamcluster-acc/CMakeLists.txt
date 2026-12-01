@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     SOURCES streamcluster.cpp
     # as Makefile.nvc defines by default
     COMPILE_OPTIONS -DPROFILE_TMP
-    CATEGORIES algorithms
+    CATEGORIES ml
 )

@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME aligned-types
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES language
 )

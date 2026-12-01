@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     NAME geodesic
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES geoscience
 )

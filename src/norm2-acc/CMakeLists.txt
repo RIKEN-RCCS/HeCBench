@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME norm2
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES math
 )

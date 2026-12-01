@@ -5,5 +5,5 @@ add_hecbench_benchmark(
     MODEL acc
     SOURCES main.cpp
     ENABLE_FASTMATH true
-    CATEGORIES algorithms
+    CATEGORIES math
 )

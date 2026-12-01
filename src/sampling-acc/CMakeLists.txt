@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME sampling
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES ml
 )

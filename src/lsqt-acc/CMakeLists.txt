@@ -7,5 +7,5 @@ add_hecbench_benchmark(
     # as Makefile.nvc: DEBUG fixes the random seed
     COMPILE_OPTIONS -DDEBUG
     ENABLE_FASTMATH true
-    CATEGORIES algorithms
+    CATEGORIES simulation
 )

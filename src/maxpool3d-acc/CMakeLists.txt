@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME maxpool3d
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES ml
 )

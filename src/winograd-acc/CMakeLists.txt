@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     SOURCES main.cpp utils.cpp
     # as Makefile.nvc defines by default
     COMPILE_OPTIONS -DMAP_SIZE=1024
-    CATEGORIES algorithms
+    CATEGORIES ml
 )

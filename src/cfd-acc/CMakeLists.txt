@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     SOURCES euler3d.cpp
     # as Makefile.nvc defines by default
     COMPILE_OPTIONS -DOUTPUT
-    CATEGORIES algorithms
+    CATEGORIES simulation
 )

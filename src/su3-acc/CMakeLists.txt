@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     SOURCES su3_nn_bench.cpp
     # as Makefile.nvc defines by default
     COMPILE_OPTIONS -DMILC_COMPLEX
-    CATEGORIES algorithms
+    CATEGORIES simulation
 )

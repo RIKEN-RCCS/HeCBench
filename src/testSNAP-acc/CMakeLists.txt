@@ -7,6 +7,6 @@ add_hecbench_benchmark(
     NAME testSNAP
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES simulation
     COMPILE_OPTIONS -DREFDATA_TWOJ=14
 )

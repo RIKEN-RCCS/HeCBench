@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME eigenvalue
     MODEL acc
     SOURCES main.cpp reference.cpp
-    CATEGORIES algorithms
+    CATEGORIES math
 )

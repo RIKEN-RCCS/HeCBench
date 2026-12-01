@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME floydwarshall
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES cryptography graph
+    CATEGORIES graph
 )

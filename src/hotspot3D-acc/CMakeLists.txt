@@ -4,7 +4,7 @@ add_hecbench_benchmark(
     NAME hotspot3D
     MODEL acc
     SOURCES 3D.cpp 3D_helper.cpp
-    CATEGORIES algorithms
+    CATEGORIES simulation
 )
 # Built as C++14, as Makefile.nvc does: with C++17, nvc++ 26.3 and 26.11
 # generate a collapse(2) kernel that fails with an illegal address.

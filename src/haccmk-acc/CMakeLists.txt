@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME haccmk
     MODEL acc
     SOURCES haccmk.cpp
-    CATEGORIES algorithms
+    CATEGORIES simulation
 )

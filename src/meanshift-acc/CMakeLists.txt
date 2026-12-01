@@ -7,5 +7,5 @@ add_hecbench_benchmark(
     NAME meanshift
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES ml
 )

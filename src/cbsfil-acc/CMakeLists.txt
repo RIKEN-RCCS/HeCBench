@@ -4,5 +4,5 @@ add_hecbench_benchmark(
     NAME cbsfil
     MODEL acc
     SOURCES main.cpp
-    CATEGORIES algorithms
+    CATEGORIES imaging
 )

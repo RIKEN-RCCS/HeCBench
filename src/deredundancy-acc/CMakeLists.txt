@@ -6,5 +6,5 @@ add_hecbench_benchmark(
     SOURCES main.cpp utils.cpp
     # as Makefile.nvc defines by default
     COMPILE_OPTIONS -DACC_REDUCE
-    CATEGORIES algorithms
+    CATEGORIES bioinformatics
 )
