@@ -297,6 +297,9 @@ double MedianFilterGPU(
 
         int iDevGMEMOffset = iDevYPrime * iImageX + iImagePosX;
 
+        // The offset is incremented in separate statements below: nvc++ 26.11
+        // at -O2 and above miscompiles 'uc4LocalData[iLocalPixOffset++].z'
+        // here, giving wrong blue values.
         // now find the median using a binary search - Divide and Conquer 256 gv levels for 8 bit plane
         for(int iSearch = 0; iSearch < 8; iSearch++)  // for 8 bit data, use 0..8.  For 16 bit data, 0..16. More iterations for more bits.
         {
@@ -308,12 +311,12 @@ double MedianFilterGPU(
           // Row1 Left Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
           uiHighCount[1] += (fMedianEstimate[1] < uc4LocalData[iLocalPixOffset].y);
-          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset++].z);
+          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset].z); iLocalPixOffset++;
 
           // Row1 Middle Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
           uiHighCount[1] += (fMedianEstimate[1] < uc4LocalData[iLocalPixOffset].y);
-          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset++].z);
+          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset].z); iLocalPixOffset++;
 
           // Row1 Right Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
@@ -326,12 +329,12 @@ double MedianFilterGPU(
           // Row2 Left Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
           uiHighCount[1] += (fMedianEstimate[1] < uc4LocalData[iLocalPixOffset].y);
-          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset++].z);
+          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset].z); iLocalPixOffset++;
 
           // Row2 Middle Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
           uiHighCount[1] += (fMedianEstimate[1] < uc4LocalData[iLocalPixOffset].y);
-          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset++].z);
+          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset].z); iLocalPixOffset++;
 
           // Row2 Right Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
@@ -344,12 +347,12 @@ double MedianFilterGPU(
           // Row3 Left Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
           uiHighCount[1] += (fMedianEstimate[1] < uc4LocalData[iLocalPixOffset].y);
-          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset++].z);
+          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset].z); iLocalPixOffset++;
 
           // Row3 Middle Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
           uiHighCount[1] += (fMedianEstimate[1] < uc4LocalData[iLocalPixOffset].y);
-          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset++].z);
+          uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset].z); iLocalPixOffset++;
 
           // Row3 Right Pix (RGB)
           uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
