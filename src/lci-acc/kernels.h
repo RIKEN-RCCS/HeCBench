@@ -32,7 +32,7 @@ double alpha(int l, const double* dftab, const double* ftab)
   if(l<0) return 0.0;
   if(l==0) return 1.0;
   else 
-    return double_fact_table[2*l-1] / fact_table[l];
+    return dftab[2*l-1] / ftab[l];
 }
 
 #pragma acc routine seq
