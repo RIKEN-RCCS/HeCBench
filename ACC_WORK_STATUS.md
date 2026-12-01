@@ -12,7 +12,7 @@
   - medianfilter-acc は 26.11 で新しく FAIL していたので直した（`3c0a708c9`。添字の中の後置インクリメント `uc4LocalData[iLocalPixOffset++].z` を 26.11 の `-O2` 以上が誤ってコンパイル。B の成分だけが誤る）。medianfilter-omp は 26.3 でも 26.11 でも FAIL（74.78%、8章の候補）。
   - (C) 26.3 の不具合の回避は 26.11 でも必要（以前確認済み: eigenvalue, pnpoly の `c = !c`, linearprobing, 7.2。pnpoly の `k = j++` だけは 26.11 で直っているが、今の書き方で問題ない）。
   - (D) `-mp=gpu` を `-mp` に変えた（`c1c9ad18a`、ユーザーと合意）。7.2 を避けるのも性能も、必要なのは OpenMP が有効なことで、GPU オフロードではなかった。26.11 では car の「OpenMP なしで200倍遅い」は直っているが、channelShuffle は OpenMP なしだと終わらない。
-  - **NVIDIA への報告の候補（未確定。7章に加えるかは要判断）**: (a) hotspot3D の C++17 + `collapse(2)`、(b) crc64/grrt の `-O0`、(c) minisweep のポインタの入れ替え、(d) boxfilter の multicore `-O0`/`-O1`、(e) medianfilter の添字の中の後置インクリメント（26.11 の新しい問題）。詳細は下の各項。
+  - **NVIDIA への報告**: (e) medianfilter を 7.6、(a) hotspot3D を 7.7 として7章に加えた（ユーザーの指示、2026-12-01）。**残る候補（未確定）**: (b) crc64/grrt の `-O0`（小さな再現例がない）、(c) minisweep のポインタの入れ替え（仕様の確認が先）、(d) boxfilter の multicore `-O0`/`-O1`。詳細は下の各項。
   - 確認に使ったスクリプトは scratchpad の `final/`（消えることがある）。
 - **直前に終えた作業（2026-11-30）**: CMake への移行（ユーザーの指示）。nvc++ 26.3、GPU 2台。
   - コミット: `ec5c4f0ee`（CMake に `MODEL acc`、`HECBENCH_ENABLE_OPENACC` は既定 OFF、プリセット `openacc-nvidia-sm70/80/90`、`CMAKE_BUILD.md`）、`48d19eb07`（245件の CMakeLists.txt を upstream の omp 版から `MODEL acc` で作り直し、acc 版のソースと Makefile.nvc の既定のマクロに合わせた。詳細はコミットのメッセージ）、`f77517214`（spm-acc の OpenMP の名残）、`d0b8f2992`（face-acc の `OMP_TARGET` を `ACC_TARGET` に改名）。
@@ -393,7 +393,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 
 ## 7. NVIDIA への報告事項（nvc++ の不具合）
 
-ユーザーの指示で記録する（2026-11-30）。5件とも nvc++ 26.3 と 26.11（aarch64, GB200, `-gpu=cc100`）で起きることを確認した。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
+ユーザーの指示で記録する（2026-11-30、7.6 と 7.7 は 2026-12-01）。7.1〜7.5 と 7.7 は nvc++ 26.3 と 26.11、7.6 は 26.11 だけで起きることを確認した（aarch64, GB200, `-gpu=cc100`）。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
 
 ### 7.1 `std::atomic_ref` の `compare_exchange_strong` の戻り値を使わないと、OpenACC の計算領域でエラーになる
 
@@ -453,6 +453,28 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - **回避策**: `__attribute__((__aligned__(16)))` を外す（boxfilter-acc `4a4cb78e5`）。列の方向のカーネルを成分ごとのスカラーで書き直しても直る。
 - **再現の手がかり**: `4a4cb78e5^` の boxfilter-acc を既定の Makefile.NVD（`-O3 -mp=gpu`）でビルドし、`./main ../boxfilter-sycl/data/lenaRGB.ppm 100` を実行すると FAIL（最初の食い違いは `10240 00050230 001f0d30`。下位バイトは一致）。
 - **関連**: upstream の boxfilter-omp も同じ型の定義を使い、nvc++ で同じ値で FAIL する。ただし omp 版は、指定を外しても `thread_limit(90)` のスレッド数をあてにした書き方のために FAIL するので、別の原因も重なっている。
+
+### 7.6 `-O2` 以上で、添字の中に後置インクリメントがある構造体の要素の読み出しが誤る（誤ったコンパイル、26.11 で新しく発生）
+
+- **症状**: medianfilter-acc の計算のカーネル（`MedianFilterGPU()` の2つ目の `#pragma acc loop vector`）で、3×3 の近傍の画素を、次の形で読んで比較している（`uc4LocalData` は gang ごとの `uchar4` の局所配列で、CUDA の共有メモリに置かれる）。
+  ```cpp
+  uiHighCount[0] += (fMedianEstimate[0] < uc4LocalData[iLocalPixOffset].x);
+  uiHighCount[1] += (fMedianEstimate[1] < uc4LocalData[iLocalPixOffset].y);
+  uiHighCount[2] += (fMedianEstimate[2] < uc4LocalData[iLocalPixOffset++].z);
+  ```
+  26.11 の `-O2` 以上では、後置インクリメントのある `.z`（B の成分）の結果だけが誤り、出力のバイトの 37.58%（すべて B）が食い違う。R と G は正しい。結果は毎回同じ。
+- **条件**: 26.11 の `-O2` と `-O3` で起きる。26.11 の `-O1` と 26.3（`-O3` を含む）では起きない。`-mp` の有無によらない。`-Mnounroll`, `-Mnolre`, `-Mnoautoinline`, `-Mnovect`, `-Mnoidiom`, `-Mnofma`, `-gpu=nofma`, `-Mnoinline` のどれを付けても直らない。`uchar4` の `__aligned__(4)` を外しても、gang のループで宣言した変数を vector のループの中で計算し直しても直らない。`-Minfo` は 26.3 と 26.11 でほぼ同じ（26.11 は gang のループの変数を implicit private と報告する）。
+- **期待する動作**: 後置インクリメントを別の文に分けた場合と同じ結果になること（同じ文の中で `iLocalPixOffset` を読み書きするのは添字の中の1か所だけで、C++ として定義された動作）。
+- **回避策**: `uc4LocalData[iLocalPixOffset].z); iLocalPixOffset++;` と、インクリメントを別の文にする（medianfilter-acc `3c0a708c9`）。速さは変わらない。
+- **再現の手がかり**: `3c0a708c9^` の medianfilter-acc を 26.11 で `nvc++ -acc=gpu -mp -gpu=cc100 -O3 -std=c++14 -I. -I../boxfilter-sycl -I../medianfilter-cuda main.cpp ../boxfilter-sycl/shrUtils.cpp ../medianfilter-cuda/MedianFilterHost.cpp` とビルドし、`./a.out ../medianfilter-sycl/data/SierrasRGB.ppm 10` を実行すると FAIL（`37.58(%) of bytes mismatched`）。`-O1` か 26.3 なら PASS。
+
+### 7.7 C++17 でコンパイルすると、`collapse(2)` のカーネルが illegal address で失敗する
+
+- **症状**: hotspot3D-acc（`3D.cpp`）の時間のループの中のカーネル（`#pragma acc parallel loop collapse(2) vector_length(256) async(1) present(tIn,tOut,pIn)`、行と列の2重ループを畳み込み、内側で層の方向に逐次に計算する）が、`-std=c++17` のときだけ実行時に `call to cuLaunchKernel returned error 700 (CUDA_ERROR_ILLEGAL_ADDRESS)` で失敗する。`-std=c++14` では正しく動く（Root-mean-square error 4.009109e-03）。
+- **条件**: 26.3 と 26.11、`-O3`、`-mp` の有無によらない。`collapse(2)` を外すと C++17 でも正しく動く。`async(1)` を外す、`vector_length(256)` を外す、`present` を外す、`present` に範囲（`tIn[0:size]` など）を書く、外側のループ変数の名前を変える（内側の `j` が外側の `j` を隠している）、ポインタの入れ替えの `auto` を `float *` にする、のどれでも直らない。`-Minfo=accel` の出力は C++14 と C++17 でまったく同じ。omp 版（`target teams distribute parallel for collapse(2)`）は C++17 でも正しく動く。
+- **期待する動作**: C++ の規格によらず同じ結果になること（このコードには C++14 と C++17 で意味の変わる部分は見当たらない）。
+- **回避策**: C++14 でコンパイルする（hotspot3D-acc の CMakeLists.txt で `CXX_STANDARD 14`、`48d19eb07`。Makefile.nvc は元から `-std=c++14`）。`collapse(2)` を外しても直るが、性能に影響する可能性がある。
+- **再現の手がかり**: hotspot3D-acc を `nvc++ -acc=gpu -gpu=cc100 -O3 -std=c++17 3D.cpp 3D_helper.cpp` でビルドし、`./a.out 512 8 5000 ../data/hotspot3D/power_512x8 ../data/hotspot3D/temp_512x8 output.out` を実行すると失敗（`-std=c++14` なら正常）。入力は `src/data/hotspot3D/hotspot3D.tar.bz`（DVC）を展開したもの。
 
 ## 8. upstream（ORNL/HeCBench）への報告事項
 
