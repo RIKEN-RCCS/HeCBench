@@ -12,7 +12,7 @@
   - medianfilter-acc は 26.11 で新しく FAIL していたので直した（`3c0a708c9`。添字の中の後置インクリメント `uc4LocalData[iLocalPixOffset++].z` を 26.11 の `-O2` 以上が誤ってコンパイル。B の成分だけが誤る）。medianfilter-omp は 26.3 でも 26.11 でも FAIL（74.78%、8章の候補）。
   - (C) 26.3 の不具合の回避は 26.11 でも必要（以前確認済み: eigenvalue, pnpoly の `c = !c`, linearprobing, 7.2。pnpoly の `k = j++` だけは 26.11 で直っているが、今の書き方で問題ない）。
   - (D) `-mp=gpu` を `-mp` に変えた（`c1c9ad18a`、ユーザーと合意）。7.2 を避けるのも性能も、必要なのは OpenMP が有効なことで、GPU オフロードではなかった。26.11 では car の「OpenMP なしで200倍遅い」は直っているが、channelShuffle は OpenMP なしだと終わらない。
-  - **NVIDIA への報告**: (e) medianfilter を 7.6、(a) hotspot3D を 7.7 として7章に加えた（ユーザーの指示、2026-12-01）。**残る候補（未確定）**: (b) crc64/grrt の `-O0`（小さな再現例がない）、(c) minisweep のポインタの入れ替え（**仕様を確認した結果、報告しない**: 下の minisweep の項）、(d) boxfilter の multicore `-O0`/`-O1`。詳細は下の各項。
+  - **NVIDIA への報告**: (e) medianfilter を 7.6、(a) hotspot3D を 7.7 として7章に加えた（ユーザーの指示、2026-12-01）。(d) boxfilter の multicore `-O0`/`-O1` を 7.8（優先度低）として加えた（ユーザーの指示）。(c) minisweep のポインタの入れ替えは、**仕様を確認した結果、報告しない**（下の minisweep の項）。**残る候補（未確定）**: (b) crc64/grrt の `-O0`（小さな再現例がない）。詳細は下の各項。
   - 確認に使ったスクリプトは scratchpad の `final/`（消えることがある）。
 - **直前に終えた作業（2026-11-30）**: CMake への移行（ユーザーの指示）。nvc++ 26.3、GPU 2台。
   - コミット: `ec5c4f0ee`（CMake に `MODEL acc`、`HECBENCH_ENABLE_OPENACC` は既定 OFF、プリセット `openacc-nvidia-sm70/80/90`、`CMAKE_BUILD.md`）、`48d19eb07`（245件の CMakeLists.txt を upstream の omp 版から `MODEL acc` で作り直し、acc 版のソースと Makefile.nvc の既定のマクロに合わせた。詳細はコミットのメッセージ）、`f77517214`（spm-acc の OpenMP の名残）、`d0b8f2992`（face-acc の `OMP_TARGET` を `ACC_TARGET` に改名）。
@@ -394,7 +394,7 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 
 ## 7. NVIDIA への報告事項（nvc++ の不具合）
 
-ユーザーの指示で記録する（2026-11-30、7.6 と 7.7 は 2026-12-01）。7.1〜7.5 と 7.7 は nvc++ 26.3 と 26.11、7.6 は 26.11 だけで起きることを確認した（aarch64, GB200, `-gpu=cc100`）。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
+ユーザーの指示で記録する（2026-11-30、7.6〜7.8 は 2026-12-01）。7.1〜7.5、7.7、7.8 は nvc++ 26.3 と 26.11、7.6 は 26.11 だけで起きることを確認した（aarch64, GB200, `-gpu=cc100`）。7.8 は優先度が低い（既定でない multicore の低い最適化だけで起きる）。報告するときは、ベンチマークから取り出した小さな再現コードを添える。
 
 ### 7.1 `std::atomic_ref` の `compare_exchange_strong` の戻り値を使わないと、OpenACC の計算領域でエラーになる
 
@@ -476,6 +476,15 @@ Makefile.NVD の約250件が `-mp=gpu` を指定している（`-acc=gpu` は約
 - **期待する動作**: C++ の規格によらず同じ結果になること（このコードには C++14 と C++17 で意味の変わる部分は見当たらない）。
 - **回避策**: C++14 でコンパイルする（hotspot3D-acc の CMakeLists.txt で `CXX_STANDARD 14`、`48d19eb07`。Makefile.nvc は元から `-std=c++14`）。`collapse(2)` を外しても直るが、性能に影響する可能性がある。
 - **再現の手がかり**: hotspot3D-acc を `nvc++ -acc=gpu -gpu=cc100 -O3 -std=c++17 3D.cpp 3D_helper.cpp` でビルドし、`./a.out 512 8 5000 ../data/hotspot3D/power_512x8 ../data/hotspot3D/temp_512x8 output.out` を実行すると失敗（`-std=c++14` なら正常）。入力は `src/data/hotspot3D/hotspot3D.tar.bz`（DVC）を展開したもの。
+
+### 7.8 （優先度低）multicore の `-O0`/`-O1` で、gang ごとの局所配列の値が乱れる
+
+- **症状**: boxfilter-acc の行の方向のカーネル（`BoxFilterGPU()` の前半）は、`#pragma acc parallel num_gangs(numTeams) vector_length(blockSize)` の中で、gang ごとの作業用の配列 `uchar4 uc4LocalData[90]` に入力を読み込み（1つ目の `#pragma acc loop vector`）、それを使って近傍の和を計算する（2つ目の `#pragma acc loop vector`）。`-acc=multicore` の `-O0` と `-O1` では、出力の約0.1〜1%の画素で、1つの成分が1だけずれる。ずれる画素の数は実行ごとに変わる。和は整数の値の和なので丸めの差ではなく、作業用の配列から別の値を読んでいると見られる。
+- **条件**: `-acc=multicore` の `-O0` と `-O1`（26.3, 26.11）。`-O2` 以上の multicore、GPU（26.11 は `-O1` も）、OpenACC なしの逐次実行では、正しく動く。
+- **効かなかったこと**（26.11 で確認）: 配列の宣言を gang のループの中に移す、`#pragma acc loop gang private(uc4LocalData)` にする、内側の2つのループを `#pragma acc loop seq` にする、`uchar4` の `__aligned__(4)` を外す。
+- **期待する動作**: 最適化のレベルによらず、OpenACC なしの逐次実行と同じ結果になること（gang ごとの配列は gang ごとに別々で、競合はない）。
+- **回避策**: `-O2` 以上でビルドする。既定のビルド（GPU の `-O3`）には影響しないので、コードは変えていない。
+- **再現の手がかり**: boxfilter-acc を `nvc++ -acc=multicore -O1 -std=c++14 -I. -I../boxfilter-sycl main.cpp ../boxfilter-sycl/shrUtils.cpp ../boxfilter-sycl/cmd_arg_reader.cpp ../boxfilter-sycl/reference.cpp` でビルドし、`./a.out ../boxfilter-sycl/data/lenaRGB.ppm 10` を何回か実行すると、毎回 FAIL する（`-O3` なら PASS）。行の方向のカーネルの結果（`uiTmp`）をホストの計算と比べると、食い違う画素の数が実行ごとに変わる。
 
 ## 8. upstream（ORNL/HeCBench）への報告事項
 
