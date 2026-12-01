@@ -7,15 +7,13 @@
 
 ## 0. 作業中（セッションは2時間で強制終了されるので、ここを随時更新してコミットする）
 
-- **現在の作業（2026-11-30）**: 最終テスト（nvhpc 26.11、GPU 2台）。(A) 全245件の `make -f Makefile.nvc SM=cc100` と `run`、(B) CMake（`openacc-nvidia-sm90` + `-gpu=cc100`、Release）で全件ビルドし、同じ引数で実行、(C) 26.3 の不具合の回避（eigenvalue `4422219d7`、pnpoly `74cfca2e3`、linearprobing `d0872d728`、`default(present)` の31件）が 26.11 でも必要か、(D) `-mp=gpu` なしのビルドの性能（car, channelShuffle）。結果は scratchpad の `final/`。
-  - **ユーザーとの合意（2026-11-30）**: acc 版に必要な OpenMP は CPU 側（`omp parallel for`）だけなので、`-mp=gpu` ではなく `-mp` が自然。(D) で `-mp=gpu`・`-mp`・なしの3通りを比べ（car, channelShuffle の性能、`default(present)` 前の版での 7.2 のエラー）、`-mp` で問題がなければ、245件の Makefile.nvc と CMake のプリセットを `-mp` に変えて全件を確かめ直す。(C) は以前 26.11 で確認済み（上の「26.3 で回避した nvc++ の不具合」の項）。
-  - **(D) の途中結果（26.11）**: `default(present)` を付ける前の car, flip, channelShuffle は、`-mp=gpu` でも `-mp` でもビルドでき、どちらもないときだけ 7.2 のエラーになる。**7.2 を避けるのに必要なのは OpenMP が有効なことで、GPU オフロードではない**。性能の比較は (A)(B) の後。
-  - **(D) の結果（2026-12-01、26.11、GPU は空いた状態）**: car のカーネル時間は `-mp=gpu` 0.004735 s、`-mp` 0.004732 s、なし 0.004735 s（26.3 の「なしで200倍遅い」は 26.11 で直っている）。channelShuffle は `-mp=gpu` と `-mp` が同じ（NHWC 0.020〜0.021 ms）、なしは 26.11 でも300秒で終わらない。**`-mp` で十分**なので、合意どおり `-mp=gpu` を `-mp` に変えた（**コミットしていない**: 184件の Makefile.nvc（181件と face, lsqt, mdh の `-mp=multicore,gpu`）、CMakePresets.json の `-acc=gpu;-mp`。OpenMP を使っていない61件はそのまま）。
-  - **(A)(B) をこの変更込みで実行中**（2026-12-01 開始。scratchpad の `final/`。前回の実行は scratchpad が消えて失われた）。結果を見て問題がなければ、`-mp` の変更をコミットする。
-  - **(A) の結果（26.11、Makefile.nvc、`-mp` に変更後）**: 245件ともビルドと run が正常に終わった（異常終了なし）。FAIL は 8.10 の7件のうち6件（atomicIntrinsics, background-subtract, crc64, keogh, matern, s8n。**adamw は 26.11 では PASS**: Absolute maximum error 0.000001）と、medianfilter。
-  - **medianfilter-acc（直した `3c0a708c9`）**: 26.11 の `-O2` 以上で、B の成分だけが誤る（37.58%）。26.3 と `-O1` は PASS。`-mp` とは無関係。B を読む `uc4LocalData[iLocalPixOffset++].z`（添字の中の後置インクリメント）を、インクリメントを別の文に分けて回避した。26.3 と 26.11 で PASS、速さは同じ。同じ書き方はほかの acc 版にない。**NVIDIA への報告の候補 (e)**（26.11 で新しく出た誤ったコンパイル）。
-  - medianfilter-omp は 26.3 でも 26.11 でも FAIL（74.78%）。**8章の候補**（upstream の問題）。
-  - (B) は実行中（CMake のビルドは245件とも成功）。(B) の medianfilter は直す前のコードでビルドしたので、終わったらビルドし直して確かめる。
+- **直前に終えた作業（2026-12-01）**: **最終テスト（nvhpc 26.11、GB200 2台、`-gpu=cc100`）が終わった**。
+  - (A) Makefile.nvc: 245件ともビルドと run が正常に終わった。(B) CMake（`openacc-nvidia-sm90` + `-DHECBENCH_ACC_TARGET_BACKEND=-gpu=cc100`、Release）: 245件ともビルドでき、Makefile.nvc の run と同じ引数で全件が最後まで動いた。FAIL は両方とも、omp 版も FAIL する upstream の6件（8.10: atomicIntrinsics, background-subtract, crc64, keogh, matern, s8n）だけ。adamw は 26.11 では PASS。
+  - medianfilter-acc は 26.11 で新しく FAIL していたので直した（`3c0a708c9`。添字の中の後置インクリメント `uc4LocalData[iLocalPixOffset++].z` を 26.11 の `-O2` 以上が誤ってコンパイル。B の成分だけが誤る）。medianfilter-omp は 26.3 でも 26.11 でも FAIL（74.78%、8章の候補）。
+  - (C) 26.3 の不具合の回避は 26.11 でも必要（以前確認済み: eigenvalue, pnpoly の `c = !c`, linearprobing, 7.2。pnpoly の `k = j++` だけは 26.11 で直っているが、今の書き方で問題ない）。
+  - (D) `-mp=gpu` を `-mp` に変えた（`c1c9ad18a`、ユーザーと合意）。7.2 を避けるのも性能も、必要なのは OpenMP が有効なことで、GPU オフロードではなかった。26.11 では car の「OpenMP なしで200倍遅い」は直っているが、channelShuffle は OpenMP なしだと終わらない。
+  - **NVIDIA への報告の候補（未確定。7章に加えるかは要判断）**: (a) hotspot3D の C++17 + `collapse(2)`、(b) crc64/grrt の `-O0`、(c) minisweep のポインタの入れ替え、(d) boxfilter の multicore `-O0`/`-O1`、(e) medianfilter の添字の中の後置インクリメント（26.11 の新しい問題）。詳細は下の各項。
+  - 確認に使ったスクリプトは scratchpad の `final/`（消えることがある）。
 - **直前に終えた作業（2026-11-30）**: CMake への移行（ユーザーの指示）。nvc++ 26.3、GPU 2台。
   - コミット: `ec5c4f0ee`（CMake に `MODEL acc`、`HECBENCH_ENABLE_OPENACC` は既定 OFF、プリセット `openacc-nvidia-sm70/80/90`、`CMAKE_BUILD.md`）、`48d19eb07`（245件の CMakeLists.txt を upstream の omp 版から `MODEL acc` で作り直し、acc 版のソースと Makefile.nvc の既定のマクロに合わせた。詳細はコミットのメッセージ）、`f77517214`（spm-acc の OpenMP の名残）、`d0b8f2992`（face-acc の `OMP_TARGET` を `ACC_TARGET` に改名）。
   - **ユーザーの決定**: acc 版の CMakeLists.txt は、Makefile.nvc の既定と同じマクロを定義する（upstream の omp 版の CMake は定義していない）。
@@ -551,3 +549,7 @@ DVC で管理されているのに、どの CMakeLists.txt にも `UNZIPFILE` �
 - **GPU を使わない版になるもの**: face-omp, frna-omp, gc-omp, spm-omp は、ソースが `OMP_TARGET` で `omp declare target` やデータ領域を切り替え、Makefile（`Makefile`, `Makefile.nvc`, `Makefile.aomp`）では `-DOMP_TARGET` を定義するのに、CMakeLists.txt では定義していない。CMake でビルドすると GPU を使わない版になる（prna-omp は定義している）。
 - **計算の条件が違うもの**: Makefile.nvc が既定で定義するマクロを、CMakeLists.txt が定義していない: cfd `-DOUTPUT`、mallocFree `-DUM`、md `-DSINGLE_PRECISION`、streamcluster `-DPROFILE_TMP`、deredundancy `-DOMP_REDUCE`、su3 `-DMILC_COMPLEX`、dslash `-DMILC_COMPLEX -DLDIM=32 -DPRECISION=2`、winograd `-DMAP_SIZE`、lsqt `-DDEBUG`（乱数の種の固定）と fastmath。multimaterial は Makefile が3つの版（なし、`-DFUSED`、`-DFUSED -DLINKED`）を作るが、CMake は1つ。
 - **提案**: CMakeLists.txt の `COMPILE_OPTIONS` で Makefile と同じマクロを定義する（acc 版はそうした。`48d19eb07`）。
+
+### 8.13 medianfilter-omp: nvc++ で FAIL する
+
+- **症状**: medianfilter-omp を nvc++（`Makefile.nvc` 相当、`-mp=gpu -O3`）でビルドすると、26.3 でも 26.11 でも `74.78(%) of bytes mismatched`、FAIL。acc 版は PASS（26.11 では `3c0a708c9` の回避が必要）。原因は調べていない。
