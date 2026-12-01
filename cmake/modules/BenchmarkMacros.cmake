@@ -40,7 +40,11 @@ set(HECBENCH_TEST_RUNNER "${CMAKE_SOURCE_DIR}/cmake/scripts/run_benchmark_test.p
 #   NAME        - Benchmark name (e.g., "jacobi")
 #   MODEL       - Programming model: cuda, hip, sycl, omp, acc
 #   SOURCES     - Source files
-#   CATEGORIES  - Categories (e.g., simulation, math)
+#   CATEGORIES  - One README category
+#                   (automotive, bandwidth, bioinformatics, imaging,
+#                    cryptography, compression, encoding, finance, geoscience,
+#                    graph, language, ml, math, rng, search, signal,
+#                    simulation, sorting, robotics)
 #   COMPILE_OPTIONS - Additional compile options (optional)
 #   LINK_LIBRARIES  - Additional libraries to link (optional)
 #   INCLUDE_DIRS  - Additional include path required by the benchmark (optional)
@@ -56,7 +60,7 @@ set(HECBENCH_TEST_RUNNER "${CMAKE_SOURCE_DIR}/cmake/scripts/run_benchmark_test.p
 #       NAME jacobi
 #       MODEL cuda
 #       SOURCES main.cu
-#       CATEGORIES simulation math
+#       CATEGORIES math
 #   )
 #
 function(add_hecbench_benchmark)
@@ -438,5 +442,46 @@ MACRO(UNZIPFILE zipfile)
                     "Problem unzipping file ${zipfile} (exit ${RESULT_CODE}): ${EXEC_ERROR}")
             ENDIF()
         endif()
+    endif()
+ENDMACRO()
+
+# REQUIREDATADIR
+#
+# Warn when a DVC-tracked data directory (e.g. one created with
+# `dvc import`) has not been fetched yet. Unlike UNZIPFILE there is
+# nothing to extract: the directory is used as-is.
+MACRO(REQUIREDATADIR datadir)
+    if(NOT IS_DIRECTORY "${datadir}")
+        message(WARNING
+            "Data directory ${datadir} is missing. "
+            "Fetch it from the repository root with `dvc pull` and re-run CMake.")
+    endif()
+ENDMACRO()
+
+# FETCHDATA
+#
+# Run a data fetch script (e.g. src/data/mt/fetch.sh) at configure time,
+# for data that is downloaded from its official source instead of being
+# tracked by DVC. The script must be idempotent.
+MACRO(FETCHDATA script)
+    execute_process(
+        COMMAND /bin/sh "${script}"
+        RESULT_VARIABLE FETCHDATA_RESULT
+        ERROR_VARIABLE FETCHDATA_ERROR
+    )
+    if(NOT FETCHDATA_RESULT EQUAL 0)
+        message(WARNING
+            "Fetching data with ${script} failed (exit ${FETCHDATA_RESULT}): ${FETCHDATA_ERROR}")
+    endif()
+ENDMACRO()
+
+# REQUIREDATAFILE
+#
+# Same as REQUIREDATADIR, for a single DVC-tracked data file.
+MACRO(REQUIREDATAFILE datafile)
+    if(NOT EXISTS "${datafile}" OR IS_DIRECTORY "${datafile}")
+        message(WARNING
+            "Data file ${datafile} is missing. "
+            "Fetch it from the repository root with `dvc pull` and re-run CMake.")
     endif()
 ENDMACRO()
