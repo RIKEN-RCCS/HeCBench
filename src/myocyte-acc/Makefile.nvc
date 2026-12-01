@@ -14,7 +14,7 @@ CFLAGS := $(EXTRA_CFLAGS)  -Wall
 LDFLAGS = -lm
 
 ifeq ($(DEVICE),gpu)
-  CFLAGS +=-Minfo -mp=gpu -gpu=$(SM)
+  CFLAGS +=-Minfo -mp -gpu=$(SM)
 else
   CFLAGS +=-acc
 endif

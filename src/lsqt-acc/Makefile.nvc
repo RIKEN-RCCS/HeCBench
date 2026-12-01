@@ -7,7 +7,7 @@ SM        = cc90
 
 program = main
 
-CFLAGS +=-O3 -DDEBUG -Wall -Minfo -mp=gpu -gpu=$(SM),fastmath
+CFLAGS +=-O3 -DDEBUG -Wall -Minfo -mp -gpu=$(SM),fastmath
 
 SOURCES = main.cpp lsqt.cpp sigma.cpp vector.cpp hamiltonian.cpp model.	cpp model_general.cpp model_lattice.cpp anderson.cpp charge.cpp
 	

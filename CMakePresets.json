@@ -338,7 +338,7 @@
         "HECBENCH_ENABLE_OPENMP": "OFF",
         "HECBENCH_ENABLE_OPENACC": "ON",
         "HECBENCH_ACC_FASTMATH": "-gpu=fastmath",
-        "HECBENCH_ACC_TARGET": "-acc=gpu;-mp=gpu",
+        "HECBENCH_ACC_TARGET": "-acc=gpu;-mp",
         "HECBENCH_ACC_TARGET_BACKEND": "-gpu=cc90",
         "CMAKE_C_COMPILER": "nvc",
         "CMAKE_CXX_COMPILER": "nvc++"
@@ -355,7 +355,7 @@
         "HECBENCH_ENABLE_OPENMP": "OFF",
         "HECBENCH_ENABLE_OPENACC": "ON",
         "HECBENCH_ACC_FASTMATH": "-gpu=fastmath",
-        "HECBENCH_ACC_TARGET": "-acc=gpu;-mp=gpu",
+        "HECBENCH_ACC_TARGET": "-acc=gpu;-mp",
         "HECBENCH_ACC_TARGET_BACKEND": "-gpu=cc80",
         "CMAKE_C_COMPILER": "nvc",
         "CMAKE_CXX_COMPILER": "nvc++"
@@ -372,7 +372,7 @@
         "HECBENCH_ENABLE_OPENMP": "OFF",
         "HECBENCH_ENABLE_OPENACC": "ON",
         "HECBENCH_ACC_FASTMATH": "-gpu=fastmath",
-        "HECBENCH_ACC_TARGET": "-acc=gpu;-mp=gpu",
+        "HECBENCH_ACC_TARGET": "-acc=gpu;-mp",
         "HECBENCH_ACC_TARGET_BACKEND": "-gpu=cc70",
         "CMAKE_C_COMPILER": "nvc",
         "CMAKE_CXX_COMPILER": "nvc++"

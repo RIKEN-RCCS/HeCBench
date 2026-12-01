@@ -41,7 +41,7 @@ ifeq ($(OPTIMIZE),yes)
 endif
 
 ifeq ($(DEVICE),gpu)
-  CFLAGS +=-Minfo -mp=multicore,gpu -gpu=$(SM)
+  CFLAGS +=-Minfo -mp -gpu=$(SM)
 endif
 #===============================================================================
 # Targets to Build
